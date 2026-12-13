@@ -10,13 +10,16 @@ public sealed record ChangelogEntry(string Version, string Date, string[] Items)
 // ------------------------------------------------------------
 public static class Changelog
 {
-    public const string Current = "2.0";
+    public const string Current = "2.1";
 
     public static readonly ChangelogEntry[] Entries =
     {
+        new("2.1", "2026-12-13", new[]
+        {
+            "The \"Online: X Users\" number is no longer shown in the settings and on the website. The anonymous counter behind it stays (see FAQ: what does Tarkov Appraiser send?)."
+        }),
         new("2.0", "2026-10-20", new[]
         {
-            "New: \"Online: X Users\" in the settings and on the website - how many players use Tarkov Appraiser right now (anonymous, see FAQ).",
             "Much better at low resolutions: similar names (M855 / M856, MP-155 / MP-153, 25- / 20-round magazines) are told apart, and names are recognized even when every reading misses a word.",
             "Stack count: a single round counts as 1, numbers with a 0 (60, 80) are read, and clearly read numbers are learned - at 1080p the program learns the digits by itself.",
             "Durability (e.g. 112/150) is read on the item under the mouse again.",
