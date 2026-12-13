@@ -10,10 +10,14 @@ public sealed record ChangelogEntry(string Version, string Date, string[] Items)
 // ------------------------------------------------------------
 public static class Changelog
 {
-    public const string Current = "2.1";
+    public const string Current = "2.2";
 
     public static readonly ChangelogEntry[] Entries =
     {
+        new("2.2", "2026-12-13", new[]
+        {
+            "The anonymous usage counter now also sends the program version, so the author can see how many already use the newest version (see FAQ: what does Tarkov Appraiser send?)."
+        }),
         new("2.1", "2026-12-13", new[]
         {
             "The \"Online: X Users\" number is no longer shown in the settings and on the website. The anonymous counter behind it stays (see FAQ: what does Tarkov Appraiser send?)."

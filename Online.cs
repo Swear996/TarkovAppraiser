@@ -6,8 +6,8 @@ namespace TarkovPriceOverlay;
 // ------------------------------------------------------------
 //  Anonymous usage counter: only the author sees how many people use the program (nothing is shown in it).
 //  Every 10 minutes the program sends an anonymous signal to a small counter (Cloudflare Worker):
-//  only a random ID that was created once on this PC - no name, no game data. The counter keeps
-//  no IP addresses; IDs that were not seen for a day are deleted.
+//  only a random ID that was created once on this PC and the program version - no name, no game data.
+//  The counter keeps no IP addresses; IDs are deleted after 8 days (only daily totals are kept).
 // ------------------------------------------------------------
 static class Online
 {
@@ -48,7 +48,7 @@ static class Online
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            using var resp = await TarkovApi.Http.PostAsJsonAsync(Url + "/ping", new { id = Id() }, cts.Token);
+            using var resp = await TarkovApi.Http.PostAsJsonAsync(Url + "/ping", new { id = Id(), v = Changelog.Current }, cts.Token);
         }
         catch (Exception ex)
         {

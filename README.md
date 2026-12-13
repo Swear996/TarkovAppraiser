@@ -124,8 +124,9 @@ reads the item name with the text recognition built into Windows and looks up th
 - **No** automated input – it never clicks, moves items or buys / sells for you
 - Network: [tarkov.dev](https://tarkov.dev) (prices and item data), GitHub (update check) and a small anonymous
   usage counter, so the author knows how many people use Tarkov Appraiser
-- The counter only gets a random ID created once on your PC, every 10 minutes - no name, no game data, no IP
-  address is stored; IDs not seen for a day are deleted ([source of the counter](online-worker.js))
+- The counter only gets a random ID created once on your PC and the program version, every 10 minutes - no name,
+  no game data, no IP address is stored; IDs are deleted after 8 days, only daily totals are kept
+  ([source of the counter](online-worker.js))
 - Nothing else about you or your game is sent anywhere; settings and logs stay on your PC
   (`%AppData%\TarkovAppraiser`)
 

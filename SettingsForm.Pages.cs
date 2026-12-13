@@ -500,7 +500,7 @@ public sealed partial class SettingsForm
         ("Where are my settings and the log?", new[] {
             "About › Open log & settings folder. Export and import your settings there too." }),
         ("What does Tarkov Appraiser send over the internet?", new[] {
-            "Prices and item data come from tarkov.dev, the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) every 10 minutes - no name, no game data, no IP address is stored. Nothing else." }),
+            "Prices and item data come from tarkov.dev, the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else." }),
         ("How do I report a problem?", new[] {
             "Switch on the debug log under About, reproduce the problem, then use About › Report a problem. It copies the details and opens the report page." }),
     };
