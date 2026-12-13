@@ -57,9 +57,7 @@ async function countOnline(env, now) {
 
 // remembers the highest number online per day
 async function updatePeak(env, now) {
-  const fresh = now - cached.at >= COUNT_CACHE;
   const n = await countOnline(env, now);
-  if (!fresh) return;
   await env.DB.prepare(
     "INSERT INTO daily (day, users, peak) VALUES (?1, 0, ?2) ON CONFLICT(day) DO UPDATE SET peak = MAX(peak, ?2)"
   ).bind(dayString(now), n).run();
@@ -152,7 +150,7 @@ export default {
 const PAGE = `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Tarkov Appraiser · Stats</title>
-<link rel="icon" href="https://swear996.github.io/TarkovAppraiser/logo.png">
+<link rel="icon" href="https://swear996.github.io/logo.png">
 <style>
 :root{--bg:#0d0f13;--panel:#161920;--line:#262b35;--text:#eef0f4;--muted:#9aa3b2;--gold:#e8be5a;--green:#5fbf6a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
@@ -175,7 +173,7 @@ background:#000;color:#fff;font-size:12px;padding:3px 7px;border-radius:6px;whit
 .err{color:#e07a6a;font-size:13px}
 @media(max-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body><main>
-<header><div class="brand"><img src="https://swear996.github.io/TarkovAppraiser/logo.png" alt="">Tarkov Appraiser <span>Stats</span></div>
+<header><div class="brand"><img src="https://swear996.github.io/logo.png" alt="">Tarkov Appraiser <span>Stats</span></div>
 <div class="upd" id="upd">lädt …</div></header>
 <div class="cards">
 <div class="card"><div class="lbl"><span class="dot"></span>Jetzt online</div><div class="num gold" id="online">–</div></div>
