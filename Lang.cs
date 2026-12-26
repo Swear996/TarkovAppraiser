@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.3
+﻿// Tarkov Appraiser 2.5
 namespace TarkovPriceOverlay;
 
 // ------------------------------------------------------------
@@ -70,6 +70,7 @@ static class L
         ["Ammo values"] = "Munitionswerte",
         ["Lowest flea"] = "Flohmarkt",
         ["24h average"] = "24-Std.-Schnitt",
+        ["Price trend (48h)"] = "Preistrend (48 Std.)",
         ["Traders"] = "Händler",
         ["Where to sell"] = "Wo verkaufen",
         ["Ammo"] = "Munition",
@@ -226,7 +227,7 @@ static class L
         ["Folder"] = "Ordner",
 
         ["General"] = "Allgemein",
-        ["Hotkey, startup and price data."] = "Hotkey, Start und Preisdaten.",
+        ["Price data, hotkey and startup."] = "Preisdaten, Hotkey und Start.",
         ["Detection"] = "Erkennung",
         ["How Tarkov Appraiser reads the item name."] = "Wie Tarkov Appraiser den Item-Namen liest.",
         ["Overlay"] = "Overlay",
@@ -240,6 +241,7 @@ static class L
 
         ["Hotkey"] = "Hotkey",
         ["Program"] = "Programm",
+        ["Program language"] = "Programmsprache",
         ["Startup"] = "Start",
         ["Prices"] = "Preise",
         ["Language"] = "Sprache",
@@ -295,6 +297,11 @@ static class L
         ["Game resolution"] = "Spielauflösung",
         ["Automatic finds the Tarkov window"] = "Automatisch erkennt das Tarkov-Fenster",
         ["Automatic"] = "Automatisch",
+        ["automatic"] = "automatisch",
+        ["What's new in {0}"] = "Neu in Version {0}",
+        ["Got it"] = "Alles klar",
+        ["Version"] = "Version",
+        ["Tarkov Appraiser was updated. This is what changed:"] = "Tarkov Appraiser wurde aktualisiert. Das ist neu:",
         ["not running"] = "läuft nicht",
         ["set by you"] = "von dir eingestellt",
         ["from the game window"] = "aus dem Spielfenster",
@@ -381,7 +388,7 @@ static class L
         ["The price colors show what the item is worth, from Junk to Legendary - per slot or in total, see Loot Tiers."] = "Die Preisfarben zeigen, was das Item wert ist, von Schrott bis Legendär - pro Feld oder insgesamt, siehe Loot-Tiers.",
         ["Ammo: the tier name shows how good the round is (penetration), the price keeps the color of what it sells for. You can switch this off under Loot Tiers."] = "Munition: Der Tier-Name zeigt, wie gut die Patrone ist (Durchschlag), der Preis behält die Farbe seines Verkaufswerts. Abschaltbar unter Loot-Tiers.",
         ["Can I get banned for this?"] = "Kann ich dafür gebannt werden?",
-        ["Tarkov Appraiser only looks at the screen like a screenshot tool. It never reads the game's memory and never changes game files."] = "Tarkov Appraiser schaut nur auf den Bildschirm wie ein Screenshot-Programm. Es liest nie den Speicher des Spiels und ändert keine Spieldateien.",
+        ["Tarkov Appraiser only looks at the screen like a screenshot tool. It never reads the game's memory and never changes game files - it only reads the game's own log file to see which mode you play."] = "Tarkov Appraiser schaut nur auf den Bildschirm wie ein Screenshot-Programm. Es liest nie den Speicher des Spiels und ändert keine Spieldateien – es liest nur die eigene Log-Datei des Spiels, um zu sehen, welchen Modus du spielst.",
         ["It is a fan project and not made by Battlestate Games - use it at your own risk."] = "Es ist ein Fan-Projekt und nicht von Battlestate Games - Nutzung auf eigenes Risiko.",
         ["Where are my settings and the log?"] = "Wo sind meine Einstellungen und das Log?",
         ["About › Open log & settings folder. Export and import your settings there too."] = "Info › Log- & Einstellungsordner öffnen. Dort kannst du die Einstellungen auch exportieren und importieren.",
@@ -410,5 +417,9 @@ static class L
         ["PvP (regular)"] = "PvP (normal)",
         ["PvE"] = "PvE",
         ["Season"] = "Season",
+        ["Automatic"] = "Automatisch",
+        ["Prices of this mode are used, whatever you play."] = "Es werden die Preise dieses Modus genutzt, egal was du spielst.",
+        ["Follows the mode you play (read from the game's log file) - now: {0}."] = "Folgt dem Modus, den du spielst (aus der Log-Datei des Spiels) – gerade: {0}.",
+        ["Follows the mode you play (read from the game's log file) - not found yet, using {0}."] = "Folgt dem Modus, den du spielst (aus der Log-Datei des Spiels) – noch nicht gefunden, genutzt wird {0}.",
     };
 }

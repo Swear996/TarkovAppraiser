@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Diagnostics;
@@ -132,7 +132,8 @@ static class TextBuilder
         if (s.ShowFleaLow)
         {
             if (i.NoFlea) m.Notes.Add(new PriceNote("flea", L.T("Flea: banned")));
-            else if (i.LastLow > 0) m.Rows.Add(new PriceRow("flea", L.T("Flea"), i.LastLow, Slot(i.LastLow), null));
+            else if (i.LastLow > 0) m.Rows.Add(new PriceRow("flea", L.T("Flea"), i.LastLow, Slot(i.LastLow), null,
+                                                             s.ShowFleaTrend ? i.Change48h : null));
             else if (TarkovApi.NoFleaPrices) m.Notes.Add(new PriceNote("flea", L.T("Flea: no Season prices yet")));
             else m.Notes.Add(new PriceNote("flea", L.T("Flea: no offers")));
         }

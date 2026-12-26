@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 
@@ -13,7 +13,8 @@ namespace TarkovPriceOverlay;
 // ------------------------------------------------------------
 
 // Key: which part of the layout the row belongs to ("flea", "net", "avg", "trader", "stack")
-public sealed record PriceRow(string Key, string Label, long Value, string? Sub, string? Trader);
+// Trend: change in percent over 48 h, drawn as a small green / red arrow after the value (null = none)
+public sealed record PriceRow(string Key, string Label, long Value, string? Sub, string? Trader, double? Trend = null);
 public sealed record PriceNote(string Key, string Text);
 
 public sealed class OverlayModel
@@ -81,6 +82,12 @@ static class OverlayPainter
         "best" => L.T("Where to sell"),
         _ => key
     };
+
+    // "▲ 12 %" / "▼ 8 %" - changes below 1 % are not shown
+    static string? TrendText(double? pct) =>
+        pct is double p && Math.Abs(p) >= 1
+            ? (p > 0 ? "\u25B2 " : "\u25BC ") + Math.Round(Math.Abs(p)).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " %"
+            : null;
 
     // a part is shown when its switch in "What to show" is on
     public static bool IsShown(AppSettings s, string key) => key switch
@@ -285,9 +292,10 @@ static class OverlayPainter
                                   noteParts.Count == 0 ? 0 : noteParts.Max(n => Ms(n.Label, c.Body).Width));
         int labelW = labelTextW == 0 ? 0 : labelTextW + indent;
         int valueW = m.Rows.Count == 0 ? 0 : m.Rows.Max(r => Ms(TextBuilder.Money(r.Value), c.Bold).Width);
+        int trendW = m.Rows.Count == 0 ? 0 : m.Rows.Max(r => TrendText(r.Trend) is { } t ? Ms(t, c.Small).Width + c.P(6) : 0);
         int subW = m.Rows.Count == 0 ? 0 : m.Rows.Max(r => r.Sub == null ? 0 : Ms("· " + r.Sub, c.Small).Width);
         int rowH = Math.Max(c.Body.Height, anyPortrait ? portrait : 0) + c.P(5);
-        int rowsW = labelW + c.P(10) + valueW + (subW > 0 ? c.P(8) + subW : 0);
+        int rowsW = labelW + c.P(10) + valueW + trendW + (subW > 0 ? c.P(8) + subW : 0);
         int notesW = noteParts.Count == 0 ? 0 : noteParts.Max(n => labelW + c.P(10) + Ms(n.Value, c.Body).Width);
         int infoW = m.Infos.Count == 0 ? 0 : m.Infos.Max(f => Ms(Colon(f.Label), c.Body).Width + c.P(10) + Ms(f.Text, c.Bold).Width);
 
@@ -393,8 +401,11 @@ static class OverlayPainter
                     string v = TextBuilder.Money(r.Value);
                     int vx = x + labelW + c.P(10);
                     Put(c, v, c.Bold, vx, ty, firstRow && m.UseTier ? m.PriceColor : c.Text, c.Back);
+                    if (TrendText(r.Trend) is { } trend)
+                        Put(c, trend, c.Small, vx + valueW + c.P(6), ty + (c.Body.Height - c.Small.Height),
+                            r.Trend > 0 ? Color.FromArgb(76, 195, 138) : Color.FromArgb(232, 104, 96), c.Back);
                     if (r.Sub != null)
-                        Put(c, "· " + r.Sub, c.Small, vx + valueW + c.P(8), ty + (c.Body.Height - c.Small.Height), c.Dim, c.Back);
+                        Put(c, "· " + r.Sub, c.Small, vx + valueW + trendW + c.P(8), ty + (c.Body.Height - c.Small.Height), c.Dim, c.Back);
                     firstRow = false;
                     break;
                 }

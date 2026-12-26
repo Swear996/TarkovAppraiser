@@ -1,10 +1,10 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 namespace TarkovPriceOverlay;
 
 // History page and the search field of the sidebar (part of SettingsForm, see SettingsForm.cs)
 public sealed partial class SettingsForm
 {
-    public const int HistoryPage = 5;   // index of the History page (tray menu "Show all …")
+    public const int HistoryPage = 4;   // index of the History page (tray menu "Show all …")
 
     // tray menu while this window is open: change the switch here, it is saved like any other change
     public bool ToggleAutoHover()
@@ -14,6 +14,9 @@ public sealed partial class SettingsForm
     }
 
     public void ToggleHistoryWindow() => _histWin.Checked = !_histWin.Checked;
+
+    // tray menu: game mode (the combo change is saved like any other change)
+    public void SetGameMode(string value) => SelectChoice(_gameMode, value, false);
 
     // a hotkey field has the focus: the app releases its hotkeys so they can be pressed here
     public event Action<bool>? HotkeyRecording;

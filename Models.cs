@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Diagnostics;
@@ -18,10 +18,11 @@ record TraderPrice(string Vendor, long Price);
 // ImageUrl: picture address from the price list (no extra query needed)
 // NoFlea: the item cannot be sold on the flea market
 // StackMax: how many fit into one cell (ammo, money > 1)
+// Change48h: change of the flea price over the last 48 hours in percent (0 = unknown)
 record Item(
     string Name, string Short, string NormName, string NormShort,
     int Slots, long Avg24h, long LastLow, List<TraderPrice> Traders, string Id = "",
-    long BasePrice = 0, string? ImageUrl = null, bool NoFlea = false, int StackMax = 1);
+    long BasePrice = 0, string? ImageUrl = null, bool NoFlea = false, int StackMax = 1, double Change48h = 0);
 
 // Status of the price list (shown in the settings window and in the tray menu)
 static class PriceState

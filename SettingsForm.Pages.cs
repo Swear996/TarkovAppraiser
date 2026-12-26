@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.3
+﻿// Tarkov Appraiser 2.5
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Media.Ocr;
@@ -173,6 +173,8 @@ public sealed partial class SettingsForm
     {
         _pageTitle.Left = left;
         _pageSub.Left = left;
+        foreach (var t in new Control[] { _pageTitle, _pageSub })
+            t.Width = _langSwitch.Left > t.Left + 150 ? _langSwitch.Left - t.Left - 12 : 700;   // never under the flags
     }
 
     void RefreshNav()
@@ -188,23 +190,47 @@ public sealed partial class SettingsForm
         }
     }
 
+    Txt? _modeNote;
+
+    void OnModeDetected(string mode) { if (!IsDisposed) BeginInvoke(new Action(UpdateModeNote)); }
+
+    public static string ModeName(string mode) => mode switch
+    {
+        "pve" => "PvE",
+        "pvp-season" => "Season",
+        _ => "PvP"
+    };
+
+    // under the game mode: what "Automatic" uses right now
+    void UpdateModeNote()
+    {
+        if (_modeNote == null) return;
+        bool auto = (_gameMode.SelectedItem as Choice)?.Value == "auto";
+        _modeNote.Text = !auto ? L.T("Prices of this mode are used, whatever you play.")
+            : GameModeWatcher.Current is { } m ? string.Format(L.T("Follows the mode you play (read from the game's log file) - now: {0}."), ModeName(m))
+            : string.Format(L.T("Follows the mode you play (read from the game's log file) - not found yet, using {0}."), ModeName(SettingsStore.Current.GameMode));
+    }
+
     void BuildGeneral(PagePanel p)
     {
-        foreach (var (v, t) in new[] { ("regular", "PvP (regular)"), ("pve", "PvE"), ("pvp-season", "Season") })
+        foreach (var (v, t) in new[] { ("auto", "Automatic"), ("regular", "PvP (regular)"), ("pve", "PvE"), ("pvp-season", "Season") })
             _gameMode.Items.Add(new Choice(v, t));
 
-        _uiLang.Items.Add(new Choice("en", "English"));
-        _uiLang.Items.Add(new Choice("de", "Deutsch"));
+        var c = NewCard(p, "Prices");
+        Row(c, "Game mode", _gameMode, 170);
+        _modeNote = Note(c, "", 32);   // two lines in German
+        Row(c, "Refresh every … minutes", _refresh, 84);
+        Note(c, "Prices come from tarkov.dev. The current status is shown at the bottom left.", 18);
+        _gameMode.SelectedIndexChanged += (_, _) => UpdateModeNote();
+        GameModeWatcher.Detected += OnModeDetected;
+        FormClosed += (_, _) => GameModeWatcher.Detected -= OnModeDetected;
+        Done(p, c);
 
-        var c = NewCard(p, "Hotkey");
+        c = NewCard(p, "Hotkey");
         Row(c, "Show prices", _hotkey, 150, "Click, then press a key (F-keys work best)");
         Row(c, "Pause automatic mode", _pauseHotkey, 150, "Del = no hotkey");
         Row(c, "Type the stack count", _stackHotkey, 150, "For ammo stacks - Del = no hotkey");
         Row(c, "Show / hide the history list", _histHotkey, 150, "In-game list of the last items - Del = no hotkey");
-        Done(p, c);
-
-        c = NewCard(p, "Program");
-        Row(c, "Language", _uiLang, 170);
         Done(p, c);
 
         c = NewCard(p, "Startup");
@@ -216,12 +242,6 @@ public sealed partial class SettingsForm
             _checkUpdates.Enabled = false;
             Switch(c, _checkUpdates, "No download source is set up in this build yet");
         }
-        Done(p, c);
-
-        c = NewCard(p, "Prices");
-        Row(c, "Game mode", _gameMode, 170);
-        Row(c, "Refresh every … minutes", _refresh, 84);
-        Note(c, "Prices come from tarkov.dev. The current status is shown at the bottom left.", 18);
         Done(p, c);
 
         _hotkey.KeyDown += OnHotkeyKeyDown;
@@ -350,7 +370,7 @@ public sealed partial class SettingsForm
 
         c = NewCard(p, "What to show");
         Switch(c, _compact, "One line with the best way to sell - for fast looting. The switches below are kept for later.");
-        Switches(c, _showLow, _showAvg, _showNet, _showBestOpt, _showBest,
+        Switches(c, _showLow, _showTrend, _showAvg, _showNet, _showBestOpt, _showBest,
                     _showAll, _showSlot, _showItemImg, _showTraderImg, _showAmmo,
                     _showArmor, _showKey, _showUses);
         Done(p, c);
@@ -496,7 +516,7 @@ public sealed partial class SettingsForm
             "The price colors show what the item is worth, from Junk to Legendary - per slot or in total, see Loot Tiers.",
             "Ammo: the tier name shows how good the round is (penetration), the price keeps the color of what it sells for. You can switch this off under Loot Tiers." }),
         ("Can I get banned for this?", new[] {
-            "Tarkov Appraiser only looks at the screen like a screenshot tool. It never reads the game's memory and never changes game files.",
+            "Tarkov Appraiser only looks at the screen like a screenshot tool. It never reads the game's memory and never changes game files - it only reads the game's own log file to see which mode you play.",
             "It is a fan project and not made by Battlestate Games - use it at your own risk." }),
         ("Where are my settings and the log?", new[] {
             "About › Open log & settings folder. Export and import your settings there too." }),

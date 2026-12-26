@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.3
+﻿// Tarkov Appraiser 2.5
 namespace TarkovPriceOverlay;
 
 public sealed record ChangelogEntry(string Version, string Date, string[] Items);
@@ -11,10 +11,20 @@ public sealed record ChangelogEntry(string Version, string Date, string[] Items)
 // ------------------------------------------------------------
 public static class Changelog
 {
-    public const string Current = "2.3";
+    public const string Current = "2.5";
 
     public static readonly ChangelogEntry[] Entries =
     {
+        new("2.5", "2026-12-26", new[]
+        {
+            "Automatic game mode: PvP, PvE or Season is picked by itself - read from the game's own log file. On by default.",
+            "Game mode in the tray menu: right-click the tray icon to switch between Automatic, PvP, PvE and Season.",
+            "Price trend: a green / red arrow next to the flea price shows the change of the last 48 hours. Can be switched off under Overlay.",
+            "Resizable settings: drag an edge or corner - the size is remembered. Double-click the top bar to maximize.",
+            "Language flags: pick the program language with the flags at the top right - also in the welcome window and on the website.",
+            "Tidier settings: the prices come first on the General page, Appearance moved below Statistics.",
+            "What's new: this window shows once after every update."
+        }),
         new("2.3", "2026-12-26", new[]
         {
             "Season prices: Settings > General > Game mode now has PvP, PvE and Season. Season uses the prices, barters and crafts of the seasonal market.",

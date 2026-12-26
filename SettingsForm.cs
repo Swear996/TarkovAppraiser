@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.3
+﻿// Tarkov Appraiser 2.5
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Media.Ocr;
@@ -111,6 +111,12 @@ public sealed partial class SettingsForm : Form
 
     void DragWindow(object? sender, MouseEventArgs e)
     {
+        // double-click on the header: maximize / restore (like the title bar of other windows)
+        if (e.Button == MouseButtons.Left && e.Clicks == 2 && (sender == _header || (sender as Control)?.Parent == _header))
+        {
+            ToggleMaximize();
+            return;
+        }
         if (e.Button != MouseButtons.Left || WindowState == FormWindowState.Maximized) return;
         ReleaseCapture();
         SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
@@ -119,7 +125,9 @@ public sealed partial class SettingsForm : Form
     // ------------------------------------------------------------
     //  Layout
     // ------------------------------------------------------------
-    const int WindowW = 1100, WindowH = 690;
+    const int WindowW = 1100, WindowH = 690;   // default size
+    const int MinW = 1100, MinH = 690;         // smallest size: the sidebar needs the height, the Overlay page
+                                               // (cards + live preview) the width
     const int SideW = 210, LiveW = 360;
     const int CardX = 24, CardW = 474, CardPad = 16, RowH = 44;
 
@@ -215,7 +223,7 @@ public sealed partial class SettingsForm : Form
     readonly NumericUpDown _histOpacity = Num(20, 100);
     readonly Txt _raidInfo = new() { UseMnemonic = false };
     readonly ModernCheck _readStack = new() { Text = "Read the stack count (e.g. 18 rounds)" };
-    readonly ComboBox _uiLang = new ModernCombo();
+    readonly LangSwitch _langSwitch = new() { Top = 13, Width = 88, TabStop = false, FlagsOnly = true };   // program language, top right (like on the website)
     readonly string _uiLangAtStart = L.Language;            // language this window was built in
     public bool ReopenRequested { get; private set; }   // language changed: the window is rebuilt
     readonly ModernCheck _autostart = new() { Text = "Start with Windows" };
@@ -246,6 +254,7 @@ public sealed partial class SettingsForm : Form
     readonly NumericUpDown _offY = Num(-500, 500);
     readonly ModernCheck _showLow = new() { Text = "Lowest flea price" };
     readonly ModernCheck _showAvg = new() { Text = "24h average" };
+    readonly ModernCheck _showTrend = new() { Text = "Price trend (48h)" };
     readonly ModernCheck _showNet = new() { Text = "After the flea fee" };
     readonly ModernCheck _showBestOpt = new() { Text = "Where to sell" };
     readonly ModernCheck _showBest = new() { Text = "Best trader" };
@@ -313,8 +322,8 @@ public sealed partial class SettingsForm : Form
 
         Text = "Tarkov Appraiser – " + L.T("Settings");
         FormBorderStyle = FormBorderStyle.None;      // no title bar
-        ClientSize = new Size(WindowW, WindowH);
-        MinimumSize = new Size(WindowW, WindowH);
+        MinimumSize = new Size(MinW, MinH);
+        ClientSize = WindowSize.Load(new Size(WindowW, WindowH), MinimumSize);   // size of the last time
         MinimizeBox = true;
         StartPosition = FormStartPosition.CenterScreen;
         TopMost = false;   // brought to the front once in OnShown
@@ -323,13 +332,13 @@ public sealed partial class SettingsForm : Form
 
         BuildSidebar();
 
-        var general = AddPage("General", "Hotkey, startup and price data.", "gear");
+        var general = AddPage("General", "Price data, hotkey and startup.", "gear");
         var detection = AddPage("Detection", "How Tarkov Appraiser reads the item name.", "scan");
         var overlay = AddPage("Overlay", "Where the price box appears and what it shows.", "overlay");
         var tiers = AddPage("Loot Tiers", "Color prices by value, from junk to legendary.", "gem");
-        var appearance = AddPage("Appearance", "Colors of this window.", "drop");
         var history = AddPage("History", "The last items you checked, with current prices.", "history");
         var stats = AddPage("Statistics", "What you checked over all raids.", "chart");
+        var appearance = AddPage("Appearance", "Colors of this window.", "drop");
         var faq = AddPage("FAQ", "Answers to common questions.", "help");
         var about = AddPage("About", "Version, troubleshooting and changelog.", "log");
 
@@ -371,13 +380,21 @@ public sealed partial class SettingsForm : Form
         _maxBtn.Click += (_, _) => ToggleMaximize();
         _header.Controls.Add(_maxBtn);
         _header.Controls.Add(_closeBtn);
+        _tips.SetToolTip(_langSwitch, L.T("Program language") + ": English / Deutsch");
+        _langSwitch.LanguageChosen += _ => { _saveTimer.Stop(); SaveNow(); };   // opens again in the new language
+        _header.Controls.Add(_langSwitch);
         // positioned from the real header width (an Anchor would use the not-yet-docked size)
         _header.Resize += (_, _) =>
         {
             _closeBtn.Left = _header.ClientSize.Width - _closeBtn.Width - 12;
             _maxBtn.Left = _closeBtn.Left - _maxBtn.Width - 4;
             _minBtn.Left = _maxBtn.Left - _minBtn.Width - 4;
+            _langSwitch.Left = _minBtn.Left - _langSwitch.Width - 16;
+            // the page title must not reach under the flags (labels added earlier lie on top)
+            foreach (var t in new Control[] { _pageTitle, _pageSub })
+                t.Width = _langSwitch.Left > t.Left + 150 ? _langSwitch.Left - t.Left - 12 : 700;
         };
+        _langSwitch.BringToFront();
         UpdateMaxButton();
 
         // ---------- Footer: every change is applied and saved automatically ----------
@@ -436,6 +453,7 @@ public sealed partial class SettingsForm : Form
 
         AmmoStats.Loaded += OnAmmoLoaded;
         ItemInfo.Loaded += OnAmmoLoaded;
+        HookEdges(this);
         Populate(current);
         SelectPage(0);
         HookLive(this);
@@ -475,6 +493,71 @@ public sealed partial class SettingsForm : Form
             cp.Style |= 0x20000;   // WS_MINIMIZEBOX
             return cp;
         }
+    }
+
+    // ------------------------------------------------------------
+    //  Resizing at the edges (the window has no Windows frame)
+    //  The form answers WM_NCHITTEST with the edge or corner under the mouse; the controls lying on the
+    //  edges let these points through to the form (HTTRANSPARENT), so Windows does the sizing itself.
+    // ------------------------------------------------------------
+    const int WM_NCHITTEST = 0x84, HTTRANSPARENT = -1, HTCLIENT = 1;
+    const int HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13, HTTOPRIGHT = 14, HTBOTTOM = 15, HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17;
+    const int Grip = 6;
+    readonly List<EdgePassThrough> _edgeHooks = new();
+
+    int EdgeAt(IntPtr lParam)
+    {
+        if (WindowState != FormWindowState.Normal) return HTCLIENT;
+        long lp = lParam.ToInt64();
+        var p = PointToClient(new Point((short)(lp & 0xFFFF), (short)((lp >> 16) & 0xFFFF)));
+        bool l = p.X < Grip, r = p.X >= ClientSize.Width - Grip, t = p.Y < Grip, b = p.Y >= ClientSize.Height - Grip;
+        if (t && l) return HTTOPLEFT;
+        if (t && r) return HTTOPRIGHT;
+        if (b && l) return HTBOTTOMLEFT;
+        if (b && r) return HTBOTTOMRIGHT;
+        if (l) return HTLEFT;
+        if (r) return HTRIGHT;
+        if (t) return HTTOP;
+        if (b) return HTBOTTOM;
+        return HTCLIENT;
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WM_NCHITTEST)
+        {
+            int edge = EdgeAt(m.LParam);
+            if (edge != HTCLIENT) { m.Result = (IntPtr)edge; return; }
+        }
+        base.WndProc(ref m);
+    }
+
+    // lets the edge points of a child control through to the form
+    sealed class EdgePassThrough : NativeWindow
+    {
+        readonly SettingsForm _form;
+        public EdgePassThrough(SettingsForm form, Control c)
+        {
+            _form = form;
+            if (c.IsHandleCreated) AssignHandle(c.Handle);
+            c.HandleCreated += (_, _) => AssignHandle(c.Handle);
+            c.HandleDestroyed += (_, _) => ReleaseHandle();
+        }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == WM_NCHITTEST && _form.EdgeAt(m.LParam) != HTCLIENT) { m.Result = (IntPtr)HTTRANSPARENT; return; }
+            base.WndProc(ref m);
+        }
+    }
+
+    void HookEdges(Control parent)
+    {
+        foreach (Control c in parent.Controls)
+        {
+            _edgeHooks.Add(new EdgePassThrough(this, c));
+            HookEdges(c);
+        }
+        parent.ControlAdded += (_, e) => { if (e.Control is { } c) { _edgeHooks.Add(new EdgePassThrough(this, c)); HookEdges(c); } };
     }
 
     void ToggleMaximize()

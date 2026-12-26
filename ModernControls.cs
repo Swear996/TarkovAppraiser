@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.3
+﻿// Tarkov Appraiser 2.5
 using System.Drawing.Drawing2D;
 
 namespace TarkovPriceOverlay;
@@ -382,6 +382,52 @@ public sealed class ModernCombo : ComboBox
     protected override void OnSelectedIndexChanged(EventArgs e) { base.OnSelectedIndexChanged(e); Invalidate(); }
     protected override void OnDropDownClosed(EventArgs e) { base.OnDropDownClosed(e); Invalidate(); }
     protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
+    // ---- the list opens as a themed menu (like the tray menu) instead of the Windows list ----
+    ContextMenuStrip? _menu;
+    DateTime _menuClosedAt;
+
+    void ShowMenu()
+    {
+        if (!Enabled || Items.Count == 0) return;
+        if (_menu != null || (DateTime.UtcNow - _menuClosedAt).TotalMilliseconds < 250) return;   // a click that just closed it
+        var menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
+        for (int i = 0; i < Items.Count; i++)
+        {
+            int index = i;
+            var mi = new ToolStripMenuItem(Items[i]?.ToString() ?? "") { Checked = i == SelectedIndex };
+            mi.Click += (_, _) => { SelectedIndex = index; Focus(); };
+            menu.Items.Add(mi);
+        }
+        Themes.StyleMenu(menu, BackColor, ForeColor, Accent);
+        menu.MinimumSize = new Size(Width, 0);
+        menu.Opened += (_, _) => Themes.RoundCorners(menu.Handle, Themes.Blend(BackColor, ForeColor, 0.16));
+        menu.Closed += (_, _) =>
+        {
+            _menuClosedAt = DateTime.UtcNow;
+            _menu = null;
+            BeginInvoke(new Action(menu.Dispose));
+            Invalidate();
+        };
+        _menu = menu;
+        menu.Show(this, new Point(0, Height + 3));
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        const int WM_LBUTTONDOWN = 0x201, WM_LBUTTONDBLCLK = 0x203, WM_KEYDOWN = 0x100, WM_SYSKEYDOWN = 0x104;
+        int key = (int)m.WParam.ToInt64();
+        if (m.Msg is WM_LBUTTONDOWN or WM_LBUTTONDBLCLK ||
+            (m.Msg == WM_KEYDOWN && key == (int)Keys.F4) ||
+            (m.Msg == WM_SYSKEYDOWN && key is (int)Keys.Down or (int)Keys.Up))
+        {
+            if (CanFocus) Focus();
+            ShowMenu();
+            m.Result = IntPtr.Zero;
+            return;   // the Windows list does not open
+        }
+        base.WndProc(ref m);
+    }
 }
 
 /// <summary>Number field with dark up/down buttons (painted over the white Windows buttons).</summary>
@@ -821,6 +867,7 @@ public sealed class LangSwitch : Control
     public Color Accent { get; set; } = Color.FromArgb(91, 140, 255);
     public Color Border { get; set; } = Color.Gray;
     public Color Muted { get; set; } = Color.Gray;
+    public bool FlagsOnly { get; set; }   // only the flags, no "EN" / "DE"
     public event Action<string>? LanguageChosen;
 
     public LangSwitch()
@@ -879,14 +926,20 @@ public sealed class LangSwitch : Control
             }
 
             var font = sel ? UiFont.Semi(9f) : UiFont.Text(9f);
-            var textSize = TextRenderer.MeasureText(Langs[i].Label, font, Size.Empty, TextFormatFlags.NoPadding);
-            const float flagW = 20, flagH = 13, gap = 6;
+            var textSize = FlagsOnly ? Size.Empty : TextRenderer.MeasureText(Langs[i].Label, font, Size.Empty, TextFormatFlags.NoPadding);
+            float flagW = FlagsOnly ? 22 : 20, flagH = FlagsOnly ? 15 : 13, gap = FlagsOnly ? 0 : 6;
             float contentW = flagW + gap + textSize.Width;
             float x = seg.X + (seg.Width - contentW) / 2f;
             var flag = new RectangleF(x, (Height - flagH) / 2f, flagW, flagH);
             if (Langs[i].Code == "en") DrawUs(g, flag); else DrawDe(g, flag);
             using (var pen = new Pen(Color.FromArgb(60, 0, 0, 0)))
                 g.DrawRectangle(pen, flag.X, flag.Y, flag.Width, flag.Height);
+
+            // unselected flag a little faded when only the flags are shown
+            if (FlagsOnly && !sel)
+                using (var veil = new SolidBrush(Color.FromArgb(i == _hover ? 40 : 90, fill)))
+                    g.FillRectangle(veil, flag.X, flag.Y, flag.Width + 1, flag.Height + 1);
+            if (FlagsOnly) continue;
 
             var textRect = new Rectangle((int)(x + flagW + gap), 0, textSize.Width + 2, Height);
             TextRenderer.DrawText(g, Langs[i].Label, font, textRect, sel ? ForeColor : Muted, fill,

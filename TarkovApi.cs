@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Diagnostics;
@@ -294,7 +294,7 @@ static class TarkovApi
                 GetLong(item, "avg24hPrice"), GetLong(item, "lastLowPrice"),
                 traders, id,
                 GetLong(item, "basePrice"), ImageUrl(item), HasType(item, "noFlea"),
-                Math.Max(1, GetInt(item, "stackMaxSize", 1))));
+                Math.Max(1, GetInt(item, "stackMaxSize", 1)), GetDouble(item, "changeLast48hPercent")));
         }
 
         if (list.Count == 0) throw new Exception("No items read");
@@ -312,7 +312,7 @@ static class TarkovApi
         string argText = args.Count > 0 ? "(" + string.Join(", ", args) + ")" : "";
 
         string query =
-            "{ items" + argText + " { id name shortName width height avg24hPrice lastLowPrice basePrice types " +
+            "{ items" + argText + " { id name shortName width height avg24hPrice lastLowPrice changeLast48hPercent basePrice types " +
             "image512pxLink gridImageLink baseImageLink sellFor { priceRUB vendor { name normalizedName } } } }";
 
         var body = JsonSerializer.Serialize(new { query });
@@ -362,12 +362,15 @@ static class TarkovApi
                 Math.Max(1, w * h),
                 GetLong(it, "avg24hPrice"), GetLong(it, "lastLowPrice"),
                 traders, itemId,
-                GetLong(it, "basePrice"), ImageUrl(it), HasType(it, "noFlea")));
+                GetLong(it, "basePrice"), ImageUrl(it), HasType(it, "noFlea"), 1, GetDouble(it, "changeLast48hPercent")));
         }
         return Mark(s, list);
     }
 
     static string Truncate(string s) => s.Length > 300 ? s[..300] : s;
+
+    static double GetDouble(JsonElement e, string prop) =>
+        e.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
 
     static long GetLong(JsonElement e, string prop) =>
         e.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.Number

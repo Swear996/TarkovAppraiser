@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 using System.Drawing.Drawing2D;
 
 namespace TarkovPriceOverlay;
@@ -150,6 +150,50 @@ static class Icons
                 break;
             }
 
+            case "pointer":   // automatic mode: the mouse resting on an item
+            {
+                using (var arrow = new GraphicsPath())
+                {
+                    arrow.AddPolygon(new[] { P(7, 3), P(7, 18.5f), P(11, 14.8f), P(13.8f, 20.8f), P(16.4f, 19.6f), P(13.7f, 13.8f), P(19, 13.4f) });
+                    g.DrawPath(pen, arrow);
+                }
+                break;
+            }
+
+            case "pause":
+            {
+                g.DrawEllipse(pen, 3f, 3f, 18f, 18f);
+                g.DrawLine(pen, 10f, 8.5f, 10f, 15.5f);
+                g.DrawLine(pen, 14f, 8.5f, 14f, 15.5f);
+                break;
+            }
+
+            case "list":   // in-game history list
+            {
+                using (var frame = RoundedRect(3f, 4f, 18f, 16f, 3f)) g.DrawPath(pen, frame);
+                g.FillEllipse(brush, 6.4f, 8.2f, 2f, 2f);
+                g.FillEllipse(brush, 6.4f, 13.2f, 2f, 2f);
+                g.DrawLine(pen, 10.5f, 9.2f, 17.5f, 9.2f);
+                g.DrawLine(pen, 10.5f, 14.2f, 17.5f, 14.2f);
+                break;
+            }
+
+            case "gamepad":   // game mode
+            {
+                using (var body = new GraphicsPath())
+                {
+                    body.AddArc(2.5f, 6.5f, 8f, 11f, 90, 180);
+                    body.AddArc(13.5f, 6.5f, 8f, 11f, 270, 180);
+                    body.CloseFigure();
+                    g.DrawPath(pen, body);
+                }
+                g.DrawLine(pen, 7.5f, 10f, 7.5f, 14f);
+                g.DrawLine(pen, 5.5f, 12f, 9.5f, 12f);
+                g.FillEllipse(brush, 15.2f, 9.6f, 2.2f, 2.2f);
+                g.FillEllipse(brush, 17.2f, 12.2f, 2.2f, 2.2f);
+                break;
+            }
+
             case "power":
             {
                 g.DrawArc(pen, 4.5f, 5.5f, 15f, 15f, -60f, 300f);
@@ -159,6 +203,17 @@ static class Icons
         }
 
         g.Restore(state);
+    }
+
+    static GraphicsPath RoundedRect(float x, float y, float w, float h, float r)
+    {
+        var p = new GraphicsPath();
+        p.AddArc(x, y, 2 * r, 2 * r, 180, 90);
+        p.AddArc(x + w - 2 * r, y, 2 * r, 2 * r, 270, 90);
+        p.AddArc(x + w - 2 * r, y + h - 2 * r, 2 * r, 2 * r, 0, 90);
+        p.AddArc(x, y + h - 2 * r, 2 * r, 2 * r, 90, 90);
+        p.CloseFigure();
+        return p;
     }
 
     // Arrow head: two short lines from the tip, angled back against the direction (dx, dy)

@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Media.Ocr;
@@ -28,6 +28,11 @@ public sealed partial class SettingsForm
         BackColor = CBack;
         ForeColor = CText;
         ThemeAll(this);
+        _langSwitch.Accent = CAccent;
+        _langSwitch.Border = CBorder;
+        _langSwitch.Muted = CMuted;
+        _langSwitch.ForeColor = CText;
+        _langSwitch.Invalidate();
         RefreshNav();
         UpdateSwatches();
         UpdateLogo();

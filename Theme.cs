@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 
@@ -311,7 +311,10 @@ public static class Themes
                     : e.Item.Tag is "status" ? _muted
                     : shortcut ? _muted
                     : e.Item.Enabled ? _text : Blend(_muted, _back, 0.25);
-            TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, e.TextRectangle, c, e.TextFormat);
+            // centered on the whole line (the text rectangle of Windows sits a few pixels too high)
+            var r = new Rectangle(e.TextRectangle.X, 0, e.TextRectangle.Width, e.Item.Height);
+            var flags = (e.TextFormat & ~(TextFormatFlags.Top | TextFormatFlags.Bottom)) | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
+            TextRenderer.DrawText(e.Graphics, e.Text, e.TextFont, r, c, flags);
         }
 
         // pictures in full color, also on lines that cannot be clicked (logo, status dot)

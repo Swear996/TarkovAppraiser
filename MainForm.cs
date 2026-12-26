@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.3
+﻿// Tarkov Appraiser 2.5
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Diagnostics;
@@ -96,7 +96,7 @@ class MainForm : Form
     // (ammo values, armor, key, barter tip ... with sample values), so everything can be arranged.
     public static readonly Item Demo = new("Example item", "Example", "", "", 2, 41000, 38500,
         new List<TraderPrice> { new("Therapist", 22400), new("Skier", 21000) },
-        "", 35500, null, false, 5);
+        "", 35500, null, false, 5, 12);
 
     // Picture of a sample (the example item has none: it gets the question-mark placeholder)
     public static (string Id, string? Url) PictureOf(Item i) =>
@@ -142,6 +142,7 @@ class MainForm : Form
     readonly Themes.SwitchMenuItem _miAuto, _miPause, _miHistWin;
     HistoryWindow? _histWin;
     readonly ToolStripMenuItem _miRecent;
+    readonly ToolStripMenuItem _miMode;   // game mode: Automatic / PvP / PvE / Season
     bool _autoPaused;   // automatic mode paused (hotkey / tray menu), until resumed or restart
 
     // ---- Update check ----
@@ -186,6 +187,12 @@ class MainForm : Form
         _menu.Items.Add(_miRecent);
         _miHistWin = new Themes.SwitchMenuItem(L.T("History list in game"), (_, _) => ToggleHistoryWindow());
         _menu.Items.Add(_miHistWin);
+
+        // game mode: switch it without opening the settings
+        _miMode = new ToolStripMenuItem(L.T("Game mode"));
+        foreach (var (v, t) in new[] { ("auto", "Automatic"), ("regular", "PvP"), ("pve", "PvE"), ("pvp-season", "Season") })
+            _miMode.DropDownItems.Add(new ToolStripMenuItem(L.T(t), null, (_, _) => SetGameModeFromTray(v)) { Tag = v });
+        _menu.Items.Add(_miMode);
         _menu.Items.Add(new ToolStripSeparator());
 
         _miSettings = _menu.Items.Add(L.T("Settings …"), null, (_, _) => OpenSettings());
@@ -204,10 +211,25 @@ class MainForm : Form
             string histKey = cur.HistoryHotkeyVk != 0 ? "  (" + AppSettings.HotkeyText(cur.HistoryHotkeyMods, cur.HistoryHotkeyVk) + ")" : "";
             _miHistWin.Text = L.T("History list in game") + histKey;
             _miHistWin.On = cur.HistoryWinVisible;
+            _miMode.Text = L.T("Game mode") + ": " + SettingsForm.ModeName(cur.GameMode) + (cur.GameModeAuto ? " (" + L.T("automatic") + ")" : "");
+            foreach (ToolStripItem mi in _miMode.DropDownItems)
+                if (mi is ToolStripMenuItem m)
+                    m.Checked = cur.GameModeAuto ? (string?)m.Tag == "auto" : (string?)m.Tag == cur.GameMode;
         };
         _menu.Opened += (_, _) => Themes.RoundCorners(_menu.Handle, Themes.Blend(Themes.FromArgb(SettingsStore.Current.ThemePanelArgb), Themes.FromArgb(SettingsStore.Current.ThemeTextArgb), 0.16));
         _menu.Items.Add(new ToolStripSeparator());
         _miExit = _menu.Items.Add(L.T("Exit"), null, (_, _) => { _tray.Visible = false; Application.Exit(); });
+
+        // order: prices - recognition - recent items - settings / exit
+        _menu.Items.Clear();
+        _menu.Items.AddRange(new ToolStripItem[]
+        {
+            _miHeader, _miStatus, new ToolStripSeparator(),
+            _miMode, _miReload, new ToolStripSeparator(),
+            _miAuto, _miPause, new ToolStripSeparator(),
+            _miRecent, _miHistWin, new ToolStripSeparator(),
+            _miSettings, _miExit
+        });
         ApplyTrayTheme();
 
         _tray.Text = "Tarkov Appraiser";
@@ -334,6 +356,7 @@ class MainForm : Form
         }
         var s = SettingsStore.Current;
         s.WelcomeDone = true;
+        s.LastSeenVersion = Changelog.Current;   // a new user needs no "What's new"
         SettingsStore.Save(s);
         if (openSettings) OpenSettings();
     }
@@ -478,6 +501,10 @@ class MainForm : Form
         SetMenuIcon(_miReload, "reload", fg);
         SetMenuIcon(_miExit, "power", fg);
         SetMenuIcon(_miRecent, "history", fg);
+        SetMenuIcon(_miMode, "gamepad", fg);
+        SetMenuIcon(_miAuto, "pointer", fg);
+        SetMenuIcon(_miPause, "pause", fg);
+        SetMenuIcon(_miHistWin, "list", fg);
         var oldLogo = _miHeader.Image;
         _miHeader.Image = Themes.Logo(40, Themes.FromArgb(s.ThemeAccentArgb));
         oldLogo?.Dispose();
@@ -565,6 +592,50 @@ class MainForm : Form
         var s = SettingsStore.Current.Clone();
         var b = _histWin.Bounds;
         (s.HistoryWinX, s.HistoryWinY, s.HistoryWinW, s.HistoryWinH) = (b.X, b.Y, b.Width, b.Height);
+        SettingsStore.Save(s);
+    }
+
+    // the game log names a mode: follow it when the game mode is "Automatic"
+    void OnGameModeDetected(string mode)
+    {
+        var cur = SettingsStore.Current;
+        if (!cur.GameModeAuto || cur.GameMode == mode) return;
+        var s = cur.Clone();
+        s.GameMode = mode;
+        ApplyNewSettings(s);   // loads the prices of that mode
+        _toast.Pop(L.T("Game mode") + ": " + SettingsForm.ModeName(mode), false, s);
+    }
+
+    // tray menu: Automatic / PvP / PvE / Season
+    void SetGameModeFromTray(string value)
+    {
+        if (_settingsForm != null) { _settingsForm.SetGameMode(value); return; }   // saved by the open window
+        var s = SettingsStore.Current.Clone();
+        s.GameModeAuto = value == "auto";
+        s.GameMode = value == "auto" ? GameModeWatcher.Current ?? s.GameMode : value;
+        ApplyNewSettings(s);
+        _toast.Pop(L.T("Game mode") + ": " + SettingsForm.ModeName(s.GameMode) + (s.GameModeAuto ? " (" + L.T("automatic") + ")" : ""), false, s);
+    }
+
+    // first start after an update: the changelog of the new version(s), once
+    void ShowWhatsNew()
+    {
+        var s = SettingsStore.Current;
+        try
+        {
+            var news = Changelog.Entries.TakeWhile(e => e.Version != s.LastSeenVersion)
+                                        .Take(s.LastSeenVersion.Length == 0 ? 1 : 3).ToList();
+            if (news.Count > 0)
+            {
+                var palette = new UiDialog.Palette(Themes.FromArgb(s.ThemeBackArgb), Themes.FromArgb(s.ThemePanelArgb),
+                                                   Themes.FromArgb(s.ThemeTextArgb), Themes.FromArgb(s.ThemeAccentArgb));
+                using var dlg = new WhatsNewForm(palette, news);
+                dlg.ShowDialog();
+            }
+        }
+        catch (Exception ex) { Log.Write("What's new: " + ex.Message); }
+        s = SettingsStore.Current.Clone();
+        s.LastSeenVersion = Changelog.Current;
         SettingsStore.Save(s);
     }
 
@@ -662,20 +733,26 @@ class MainForm : Form
         _ = StartPricesAsync();
         Updates.Found += OnUpdateFound;
         Online.Start();   // anonymous usage counter, see Online.cs (nothing is shown in the program)
+        GameModeWatcher.Detected += OnGameModeDetected;
+        GameModeWatcher.Start();   // game mode from the game's log file (Settings > General > Game mode: Automatic)
         Updates.InstallRequested = AskForUpdate;
         if (SettingsStore.Current.CheckForUpdates)
             _ = CheckForUpdatesAsync();
 
         UpdateHistoryWindow();   // in-game history list, when it was open last time
 
-        if (Program.JustUpdated)
-            _tray.ShowBalloonTip(5000, "Tarkov Appraiser", string.Format(L.T("Updated to version {0}."), Changelog.Current), ToolTipIcon.Info);
-
         BeginInvoke(new Action(Program.OfferLastCrashReport));   // closed because of an error last time?
 
-        if (!SettingsStore.Current.WelcomeDone)
+        var st = SettingsStore.Current;
+        if (!st.WelcomeDone)
             BeginInvoke(new Action(ShowWelcome));
-        else if (!SettingsStore.Current.StartMinimized)
+        else if (st.LastSeenVersion != Changelog.Current)
+            BeginInvoke(new Action(() =>   // first start of a new version: what's new, then as usual
+            {
+                ShowWhatsNew();
+                if (!SettingsStore.Current.StartMinimized) OpenSettings();
+            }));
+        else if (!st.StartMinimized)
             BeginInvoke(new Action(() => OpenSettings()));
     }
 

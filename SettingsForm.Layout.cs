@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Media.Ocr;
@@ -171,17 +171,19 @@ public sealed partial class SettingsForm
     }
 
     // small muted text that belongs to the card (no divider)
-    static void Note(Card c, string text, int height)
+    static Txt Note(Card c, string text, int height)
     {
-        c.Controls.Add(new Txt
+        var t = new Txt
         {
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
             Text = L.T(text),
             Font = UiFont.Text(8.5f),
             Left = CardPad, Top = c.NextY + 2, Width = CardW - 2 * CardPad, Height = height,
             UseMnemonic = false, Tag = "hint"
-        });
+        };
+        c.Controls.Add(t);
         c.NextY += height + 10;
+        return t;
     }
 
     static void Buttons(Card c, params Button[] buttons)

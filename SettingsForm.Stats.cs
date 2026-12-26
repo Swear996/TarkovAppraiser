@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 namespace TarkovPriceOverlay;
 
 // Statistics page: checked value over all raids, most valuable finds, most checked items

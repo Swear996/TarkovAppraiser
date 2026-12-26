@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Media.Ocr;
@@ -35,7 +35,7 @@ public sealed partial class SettingsForm
         _histOnlyGame.Checked = s.HistoryWinOnlyInGame;
         SetNum(_histOpacity, s.HistoryWinOpacity);
         _readStack.Checked = s.ReadStackCount;
-        SelectChoice(_uiLang, s.UiLanguage, false);
+        _langSwitch.Selected = s.UiLanguage == "de" ? "de" : "en";
         SelectChoice(_resolution, s.ResolutionHeight.ToString(), false);
         _showAmmo.Checked = s.ShowAmmoStats;
         _showArmor.Checked = s.ShowArmor;
@@ -54,7 +54,8 @@ public sealed partial class SettingsForm
 
         SelectChoice(_apiLang, s.ApiLanguage, false);
         SelectChoice(_ocrLang, s.OcrLanguage, true);
-        SelectChoice(_gameMode, s.GameMode, false);
+        SelectChoice(_gameMode, s.GameModeAuto ? "auto" : s.GameMode, false);
+        UpdateModeNote();
         SetNum(_refresh, s.PriceRefreshMinutes);
 
         SetNum(_minSim, s.MinSimilarityPercent);
@@ -79,6 +80,7 @@ public sealed partial class SettingsForm
 
         _showLow.Checked = s.ShowFleaLow;
         _showAvg.Checked = s.ShowFleaAvg;
+        _showTrend.Checked = s.ShowFleaTrend;
         _showNet.Checked = s.ShowFleaNet;
         _showBestOpt.Checked = s.ShowBestOption;
         _intel.Checked = s.IntelCenter;
@@ -127,7 +129,7 @@ public sealed partial class SettingsForm
             HistoryWinW = SettingsStore.Current.HistoryWinW,
             HistoryWinH = SettingsStore.Current.HistoryWinH,
             ReadStackCount = _readStack.Checked,
-            UiLanguage = (_uiLang.SelectedItem as Choice)?.Value ?? "en",
+            UiLanguage = _langSwitch.Selected,
             ResolutionHeight = int.TryParse((_resolution.SelectedItem as Choice)?.Value, out int resH) ? resH : 0,
             ShowAmmoStats = _showAmmo.Checked,
             ShowArmor = _showArmor.Checked,
@@ -146,7 +148,9 @@ public sealed partial class SettingsForm
 
             ApiLanguage = (_apiLang.SelectedItem as Choice)?.Value ?? "en",
             OcrLanguage = (_ocrLang.SelectedItem as Choice)?.Value ?? "en-US",
-            GameMode = (_gameMode.SelectedItem as Choice)?.Value ?? "regular",
+            GameModeAuto = (_gameMode.SelectedItem as Choice)?.Value == "auto",
+            // automatic: keep the mode in use (it may have been switched by the game log meanwhile)
+            GameMode = (_gameMode.SelectedItem as Choice)?.Value is { } gm && gm != "auto" ? gm : GameModeWatcher.Current ?? SettingsStore.Current.GameMode,
             PriceRefreshMinutes = (int)_refresh.Value,
 
             MinSimilarityPercent = (int)_minSim.Value,
@@ -171,6 +175,7 @@ public sealed partial class SettingsForm
 
             ShowFleaLow = _showLow.Checked,
             ShowFleaAvg = _showAvg.Checked,
+            ShowFleaTrend = _showTrend.Checked,
             ShowFleaNet = _showNet.Checked,
             ShowBestOption = _showBestOpt.Checked,
             IntelCenter = _intel.Checked,
@@ -251,6 +256,7 @@ public sealed partial class SettingsForm
             _saveTimer.Stop();
             SaveNow();   // a change from the last moment
         }
+        WindowSize.Save(WindowState == FormWindowState.Normal ? ClientSize : RestoreBounds.Size - (Size - ClientSize));
         base.OnFormClosing(e);
     }
 

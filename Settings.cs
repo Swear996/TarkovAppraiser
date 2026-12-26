@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.3
+// Tarkov Appraiser 2.5
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -49,6 +49,7 @@ public class AppSettings
     public string OcrLanguage { get; set; } = "en-US";
     public string ApiLanguage { get; set; } = "en";
     public string GameMode { get; set; } = "regular"; // regular | pve | pvp-season (names as tarkov.dev uses them)
+    public bool GameModeAuto { get; set; } = true;     // follow the mode of the game (read from its log file)
     public int PriceRefreshMinutes { get; set; } = 10;
 
     // ---- Detection ----
@@ -76,6 +77,7 @@ public class AppSettings
 
     public bool ShowFleaLow { get; set; } = true;
     public bool ShowFleaAvg { get; set; } = true;
+    public bool ShowFleaTrend { get; set; } = true;      // flea price change over 48 h (arrow)
     public bool ShowFleaNet { get; set; } = true;        // flea price after the market fee
     public bool ShowBestOption { get; set; } = true;     // "Best: flea market / trader"
     public bool IntelCenter { get; set; } = false;       // Intelligence Center level 3: 30 % lower flea fee
@@ -121,6 +123,7 @@ public class AppSettings
     public bool DebugLog { get; set; } = false;
     public bool CheckForUpdates { get; set; } = true;
     public bool WelcomeDone { get; set; } = false;      // the welcome window was shown (first start)
+    public string LastSeenVersion { get; set; } = "";   // "What's new" was shown for this version
 
     // copy for "what if" layouts in the live preview (arrays are replaced, never changed in place)
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
