@@ -132,6 +132,7 @@ static class TextBuilder
         {
             if (i.NoFlea) m.Notes.Add(new PriceNote("flea", L.T("Flea: banned")));
             else if (i.LastLow > 0) m.Rows.Add(new PriceRow("flea", L.T("Flea"), i.LastLow, Slot(i.LastLow), null));
+            else if (TarkovApi.NoFleaPrices) m.Notes.Add(new PriceNote("flea", L.T("Flea: no Season prices yet")));
             else m.Notes.Add(new PriceNote("flea", L.T("Flea: no offers")));
         }
         if (s.ShowFleaNet && fleaNet > 0)

@@ -75,7 +75,7 @@ static class ItemInfo
     // ---- from the tarkov.dev API: maps (keys), barters, crafts; armor and keys as a reserve ----
 
     static string CacheFile(string name, AppSettings s) =>
-        Path.Combine(SettingsStore.Dir, $"{name}-{(s.GameMode == "pve" ? "pve" : "regular")}-{s.ApiLanguage}.json");
+        Path.Combine(SettingsStore.Dir, $"{name}-{(s.GameMode == "pve" ? "pve" : s.GameMode == "pvp-season" ? "season" : "regular")}-{s.ApiLanguage}.json");
 
     public static async Task LoadAsync(AppSettings s)
     {
@@ -108,9 +108,13 @@ static class ItemInfo
         {
             LoadFromJsonAsync(s),   // static files: work even when the GraphQL API is busy
             LoadPartAsync("item-maps", maps, s, ParseMaps),
-            LoadPartAsync("item-barters", barters, s, d => ParseUses(d, "barters", "Barter", "trader") is { } u && (_barters = u) != null),
-            LoadPartAsync("item-crafts", crafts, s, d => ParseUses(d, "crafts", "Craft", "station") is { } u && (_crafts = u) != null),
         };
+        // the GraphQL API only knows PvP and PvE: for Season the barters and crafts come from the static files alone
+        if (s.GameMode != "pvp-season")
+        {
+            parts.Add(LoadPartAsync("item-barters", barters, s, d => ParseUses(d, "barters", "Barter", "trader") is { } u && (_barters = u) != null));
+            parts.Add(LoadPartAsync("item-crafts", crafts, s, d => ParseUses(d, "crafts", "Craft", "station") is { } u && (_crafts = u) != null));
+        }
 
         string gear = "{ items(types: [armor, helmet, rig, armorPlate, keys]" +
                       (s.GameMode == "pve" ? ", gameMode: pve" : "") + ") { id properties { " +

@@ -189,7 +189,7 @@ public sealed partial class SettingsForm
 
     void BuildGeneral(PagePanel p)
     {
-        foreach (var (v, t) in new[] { ("regular", "PvP (regular)"), ("pve", "PvE") })
+        foreach (var (v, t) in new[] { ("regular", "PvP (regular)"), ("pve", "PvE"), ("pvp-season", "Season") })
             _gameMode.Items.Add(new Choice(v, t));
 
         _uiLang.Items.Add(new Choice("en", "English"));

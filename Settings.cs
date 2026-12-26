@@ -47,7 +47,7 @@ public class AppSettings
     // ---- Language & data ----
     public string OcrLanguage { get; set; } = "en-US";
     public string ApiLanguage { get; set; } = "en";
-    public string GameMode { get; set; } = "regular"; // regular | pve
+    public string GameMode { get; set; } = "regular"; // regular | pve | pvp-season (names as tarkov.dev uses them)
     public int PriceRefreshMinutes { get; set; } = 10;
 
     // ---- Detection ----
@@ -237,7 +237,7 @@ public static class SettingsStore
         if (s.HotkeyVk == 0) s.HotkeyVk = 0x77;
         if (!Regex.IsMatch(s.ApiLanguage ?? "", "^[a-z]{2}$")) s.ApiLanguage = "en";
         if (string.IsNullOrWhiteSpace(s.OcrLanguage)) s.OcrLanguage = "en-US";
-        if (s.GameMode != "pve") s.GameMode = "regular";
+        if (s.GameMode != "pve" && s.GameMode != "pvp-season") s.GameMode = "regular";
 
         string[] positions = { "Cursor", "TopLeft", "TopRight", "BottomLeft", "BottomRight" };
         if (!positions.Contains(s.Position)) s.Position = "Cursor";

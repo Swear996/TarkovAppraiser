@@ -25,6 +25,16 @@ static class TarkovApi
     }
 
     public static bool UsedCache { get; private set; }
+
+    // Season mode at the start of a season: tarkov.dev has not scanned the new flea market yet (only trader prices)
+    public static bool NoFleaPrices { get; private set; }
+
+    static List<Item> Mark(AppSettings s, List<Item> items)
+    {
+        NoFleaPrices = s.GameMode == "pvp-season" && items.Count(i => i.LastLow > 0) * 100 < items.Count;
+        if (NoFleaPrices) Log.Write("Season: tarkov.dev has no flea prices yet, only trader prices.");
+        return items;
+    }
     public static DateTime CacheTime { get; private set; }
 
     static string CachePath(AppSettings s) =>
@@ -51,8 +61,8 @@ static class TarkovApi
                 Log.Write($"json.tarkov.dev attempt {attempt}/3 failed: {ex.Message}", true);
             }
 
-            // Source 2: api.tarkov.dev (GraphQL) as fallback
-            try
+            // Source 2: api.tarkov.dev (GraphQL) as fallback - not for Season, it would give PvP flea prices
+            if (s.GameMode != "pvp-season") try
             {
                 var items = await FetchAsync(s, attempt > 1 && s.ApiLanguage == "en");
                 SaveCache(s, items);
@@ -107,7 +117,7 @@ static class TarkovApi
             var items = JsonSerializer.Deserialize<List<Item>>(File.ReadAllText(path));
             if (items == null || items.Count == 0) return null;
             CacheTime = File.GetLastWriteTime(path);
-            return items;
+            return Mark(s, items);
         }
         catch (Exception ex)
         {
@@ -290,7 +300,7 @@ static class TarkovApi
         AmmoStats.Merge(ammo);
         ItemInfo.MergeFromPriceList(armor, keys);
         Log.Write($"Ammo values in the price list: {ammo.Count}");
-        return list;
+        return Mark(s, list);
     }
 
     static async Task<List<Item>> FetchAsync(AppSettings s, bool omitLang)
@@ -353,7 +363,7 @@ static class TarkovApi
                 traders, itemId,
                 GetLong(it, "basePrice"), ImageUrl(it), HasType(it, "noFlea")));
         }
-        return list;
+        return Mark(s, list);
     }
 
     static string Truncate(string s) => s.Length > 300 ? s[..300] : s;

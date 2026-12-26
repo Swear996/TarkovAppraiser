@@ -59,6 +59,7 @@ static class L
         ["Flea: banned"] = "Flohmarkt: gesperrt",
         ["Flea"] = "Flohmarkt",
         ["Flea: no offers"] = "Flohmarkt: keine Angebote",
+        ["Flea: no Season prices yet"] = "Flohmarkt: noch keine Season-Preise",
         ["After fee"] = "Nach Gebühr",
         ["fee"] = "Gebühr",
         ["Avg 24h"] = "Ø 24 Std.",
@@ -407,5 +408,6 @@ static class L
         ["Total item price"] = "Gesamtpreis des Items",
         ["PvP (regular)"] = "PvP (normal)",
         ["PvE"] = "PvE",
+        ["Season"] = "Season",
     };
 }

@@ -10,10 +10,15 @@ public sealed record ChangelogEntry(string Version, string Date, string[] Items)
 // ------------------------------------------------------------
 public static class Changelog
 {
-    public const string Current = "2.2";
+    public const string Current = "2.3";
 
     public static readonly ChangelogEntry[] Entries =
     {
+        new("2.3", "2026-12-26", new[]
+        {
+            "Season prices: Settings > General > Game mode now has PvP, PvE and Season. Season uses the prices, barters and crafts of the seasonal market.",
+            "At the start of a season tarkov.dev needs a while to scan the new flea market - until then the price box says \"Flea: no Season prices yet\" and shows the trader prices."
+        }),
         new("2.2", "2026-12-13", new[]
         {
             "The anonymous usage counter now also sends the program version, so the author can see how many already use the newest version (see FAQ: what does Tarkov Appraiser send?)."
