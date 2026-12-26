@@ -1,3 +1,4 @@
+// Tarkov Appraiser 2.3
 using System.Text.Json;
 
 namespace TarkovPriceOverlay.Tests;
