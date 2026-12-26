@@ -22,3 +22,5 @@ labels: bug
 **Tarkov Appraiser version:** <!-- Settings › About -->
 **Screen resolution:** <!-- e.g. 1920 x 1080 -->
 **Game language:**
+
+<!-- Tarkov Appraiser 2.3 -->
