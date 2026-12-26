@@ -1,4 +1,5 @@
-﻿namespace TarkovPriceOverlay;
+﻿// Tarkov Appraiser 2.3
+namespace TarkovPriceOverlay;
 
 // ------------------------------------------------------------
 //  Message / question window in the Tarkov Appraiser design (instead of the white Windows MessageBox).

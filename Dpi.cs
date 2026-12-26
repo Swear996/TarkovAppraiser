@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿// Tarkov Appraiser 2.3
+using System.Runtime.InteropServices;
 
 namespace TarkovPriceOverlay;
 

@@ -1,4 +1,5 @@
-﻿using System.Drawing.Drawing2D;
+﻿// Tarkov Appraiser 2.3
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 

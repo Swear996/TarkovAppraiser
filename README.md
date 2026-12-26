@@ -171,3 +171,5 @@ Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 - `test.bat` – checks the number recognition (stack counts, durability, key uses) against pictures from the
   game, and the item recognition against recorded tooltips (start the app once first, so the price list is saved)
 - New version: see [RELEASING.md](RELEASING.md)
+
+<!-- Tarkov Appraiser 2.3 -->

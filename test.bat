@@ -1,4 +1,5 @@
 @echo off
+rem Tarkov Appraiser 2.3
 setlocal
 cd /d "%~dp0"
 

@@ -24,3 +24,5 @@ GitHub Actions builds `TarkovAppraiser.exe` (small, needs .NET 10) and publishes
 - Add a `LICENSE` file (e.g. MIT) so others know what they may do with the code.
 - On GitHub: *Settings › Actions › General › Workflow permissions* → *Read and write permissions*
   (needed to publish the release).
+
+<!-- Tarkov Appraiser 2.3 -->

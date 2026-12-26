@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Json;
+﻿// Tarkov Appraiser 2.3
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 
 namespace TarkovPriceOverlay;

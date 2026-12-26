@@ -1,4 +1,5 @@
-﻿namespace TarkovPriceOverlay;
+﻿// Tarkov Appraiser 2.3
+namespace TarkovPriceOverlay;
 
 public sealed record ChangelogEntry(string Version, string Date, string[] Items);
 

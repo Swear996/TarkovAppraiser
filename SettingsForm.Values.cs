@@ -1,3 +1,4 @@
+// Tarkov Appraiser 2.3
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Media.Ocr;

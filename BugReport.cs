@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿// Tarkov Appraiser 2.3
+using System.Diagnostics;
 using System.Text;
 
 namespace TarkovPriceOverlay;

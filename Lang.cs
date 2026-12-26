@@ -1,4 +1,5 @@
-﻿namespace TarkovPriceOverlay;
+﻿// Tarkov Appraiser 2.3
+namespace TarkovPriceOverlay;
 
 // ------------------------------------------------------------
 //  Program language. The English text is the key: L.T("Save") returns the German text when

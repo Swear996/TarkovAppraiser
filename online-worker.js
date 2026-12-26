@@ -1,3 +1,4 @@
+// Tarkov Appraiser 2.3
 // Tarkov Appraiser - usage counter (Cloudflare Worker + D1)
 //
 // The program sends an anonymous signal every 10 minutes: a random ID that is created once on the PC
