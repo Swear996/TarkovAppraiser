@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.5
+﻿// Tarkov Appraiser 2.6
 using System.Diagnostics;
 using Windows.Media.Ocr;
 
@@ -54,10 +54,10 @@ sealed class WelcomeForm : Form
         // program language, top right (like on the website)
         var lang = new LangSwitch
         {
-            Selected = s.UiLanguage == "de" ? "de" : "en",
+            Selected = L.IsSupported(s.UiLanguage) ? s.UiLanguage : "en",
             Accent = _accent, Border = _border, Muted = _muted,
             ForeColor = _text, BackColor = _panel,
-            FlagsOnly = true, Width = 88   // only the flags, like in the settings and on the website
+            Width = 58   // flag button with the language menu, like in the settings and on the website
         };
         lang.Left = W - Pad + 10 - lang.Width;
         lang.Top = 14;

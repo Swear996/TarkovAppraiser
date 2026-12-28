@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.5
+﻿// Tarkov Appraiser 2.6
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Media.Ocr;
@@ -35,7 +35,7 @@ public sealed partial class SettingsForm
         _histOnlyGame.Checked = s.HistoryWinOnlyInGame;
         SetNum(_histOpacity, s.HistoryWinOpacity);
         _readStack.Checked = s.ReadStackCount;
-        _langSwitch.Selected = s.UiLanguage == "de" ? "de" : "en";
+        _langSwitch.Selected = L.IsSupported(s.UiLanguage) ? s.UiLanguage : "en";
         SelectChoice(_resolution, s.ResolutionHeight.ToString(), false);
         _showAmmo.Checked = s.ShowAmmoStats;
         _showArmor.Checked = s.ShowArmor;

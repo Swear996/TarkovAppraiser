@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.5
+﻿// Tarkov Appraiser 2.6
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Media.Ocr;
@@ -223,7 +223,7 @@ public sealed partial class SettingsForm : Form
     readonly NumericUpDown _histOpacity = Num(20, 100);
     readonly Txt _raidInfo = new() { UseMnemonic = false };
     readonly ModernCheck _readStack = new() { Text = "Read the stack count (e.g. 18 rounds)" };
-    readonly LangSwitch _langSwitch = new() { Top = 13, Width = 88, TabStop = false, FlagsOnly = true };   // program language, top right (like on the website)
+    readonly LangSwitch _langSwitch = new() { Top = 13, Width = 58, TabStop = false };   // program language, top right (like on the website)
     readonly string _uiLangAtStart = L.Language;            // language this window was built in
     public bool ReopenRequested { get; private set; }   // language changed: the window is rebuilt
     readonly ModernCheck _autostart = new() { Text = "Start with Windows" };
@@ -380,7 +380,7 @@ public sealed partial class SettingsForm : Form
         _maxBtn.Click += (_, _) => ToggleMaximize();
         _header.Controls.Add(_maxBtn);
         _header.Controls.Add(_closeBtn);
-        _tips.SetToolTip(_langSwitch, L.T("Program language") + ": English / Deutsch");
+        _tips.SetToolTip(_langSwitch, L.T("Program language") + ": " + L.NameOf(L.Language));
         _langSwitch.LanguageChosen += _ => { _saveTimer.Stop(); SaveNow(); };   // opens again in the new language
         _header.Controls.Add(_langSwitch);
         // positioned from the real header width (an Anchor would use the not-yet-docked size)

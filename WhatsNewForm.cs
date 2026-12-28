@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.5
+﻿// Tarkov Appraiser 2.6
 namespace TarkovPriceOverlay;
 
 // ------------------------------------------------------------
@@ -48,7 +48,7 @@ sealed class WhatsNewForm : Form
                               Left = Pad, Top = y, Width = W - 2 * Pad, Height = 20 });
                 y += 26;
             }
-            foreach (var line in entry.Items)
+            foreach (var line in entry.Items.Select(L.T))
             {
                 var (title, text) = Split(line);
                 // accent dot in front of the block
@@ -92,11 +92,14 @@ sealed class WhatsNewForm : Form
     // "Price trend: a green arrow ..." -> ("Price trend", "A green arrow ...")
     static (string? Title, string Text) Split(string line)
     {
-        int i = line.IndexOf(": ", StringComparison.Ordinal);
+        // "Title: text" - also the French "Titre : texte" and the Chinese full-width colon "标题：说明"
+        int i = line.IndexOf(": ", StringComparison.Ordinal), len = 2;
+        int zh = line.IndexOf('\uFF1A');
+        if (zh > 0 && (i < 0 || zh < i)) { i = zh; len = 1; }
         if (i <= 0 || i > 40) return (null, line);
-        string rest = line[(i + 2)..].Trim();
+        string rest = line[(i + len)..].Trim();
         if (rest.Length > 0) rest = char.ToUpperInvariant(rest[0]) + rest[1..];
-        return (line[..i], rest);
+        return (line[..i].TrimEnd(), rest);
     }
 
     // small round dot (accent color) in front of each change

@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.5
+﻿// Tarkov Appraiser 2.6
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Media.Ocr;
@@ -258,10 +258,11 @@ public sealed partial class SettingsForm
     {
         foreach (var (v, t) in new[]
         {
-            ("en", "English"), ("de", "German"), ("ru", "Russian"), ("fr", "French"),
-            ("es", "Spanish"), ("it", "Italian"), ("pl", "Polish"), ("pt", "Portuguese"),
-            ("cs", "Czech"), ("hu", "Hungarian"), ("ro", "Romanian"), ("sk", "Slovak"),
-            ("tr", "Turkish"), ("ja", "Japanese"), ("ko", "Korean"), ("zh", "Chinese")
+            // each language in its own name, so the list reads the same in every program language
+            ("en", "English"), ("de", "Deutsch"), ("ru", "Русский"), ("fr", "Français"),
+            ("es", "Español"), ("it", "Italiano"), ("pl", "Polski"), ("pt", "Português"),
+            ("cs", "Čeština"), ("hu", "Magyar"), ("ro", "Română"), ("sk", "Slovenčina"),
+            ("tr", "Türkçe"), ("ja", "日本語"), ("ko", "한국어"), ("zh", "中文")
         })
             _apiLang.Items.Add(new Choice(v, $"{t} ({v})"));
 
@@ -273,6 +274,16 @@ public sealed partial class SettingsForm
         catch (Exception ex)
         {
             Log.Write("Could not read OCR languages: " + ex.Message, true);
+        }
+        // last entry of the list: opens the Windows language settings to install more OCR languages
+        if (_ocrLang is ModernCombo oc)
+        {
+            oc.ExtraText = "+  " + L.T("Add more languages …");
+            oc.ExtraAction = () =>
+            {
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:regionlanguage") { UseShellExecute = true }); }
+                catch (Exception ex) { Log.Write("Could not open the language settings: " + ex.Message); }
+            };
         }
 
         var c = NewCard(p, "Language");
@@ -559,7 +570,7 @@ public sealed partial class SettingsForm
     void ShowUpdateState()
     {
         var r = Updates.Available;
-        _versionLbl.Text = "Version " + Changelog.Current + (r != null ? "  \u00B7  " + string.Format(L.T("Update to {0}"), r.Version) + " \u203A" : "");
+        _versionLbl.Text = L.T("Version") + " " + Changelog.Current + (r != null ? "  \u00B7  " + string.Format(L.T("Update to {0}"), r.Version) + " \u203A" : "");
         _versionLbl.Tag = r != null ? "section" : "muted";   // accent color when an update is waiting
         _versionLbl.Cursor = r != null ? Cursors.Hand : Cursors.Default;
         _updateInfo.Text = r != null ? string.Format(L.T("Version {0} is available."), r.Version)
@@ -591,7 +602,7 @@ public sealed partial class SettingsForm
         // needs room for letters below the line (g, p, y)
         var name = Lbl("Tarkov Appraiser", 82, 14, 300, "title", 15f, semi: true);
         c.Controls.Add(name);
-        var sub = Lbl("Version " + Changelog.Current + "  ·  " + L.T("Prices for your loot at a glance"), 82, name.Bottom + 2, CardW - 98, "muted");
+        var sub = Lbl(L.T("Version") + " " + Changelog.Current + "  ·  " + L.T("Prices for your loot at a glance"), 82, name.Bottom + 2, CardW - 98, "muted");
         sub.Height = Math.Max(22, sub.Font.Height + 6);
         c.Controls.Add(Stretch(sub));
         c.NextY = Math.Max(80, sub.Bottom + 12);
@@ -648,7 +659,7 @@ public sealed partial class SettingsForm
         bool first = true;
         foreach (var entry in Changelog.Entries)
         {
-            flow.Controls.Add(new Collapsible(entry, first) { Width = CardW });   // newest entry starts expanded
+            flow.Controls.Add(new Collapsible(entry with { Items = entry.Items.Select(L.T).ToArray() }, first) { Width = CardW });   // newest entry starts expanded
             first = false;
         }
         p.Body.Controls.Add(flow);
