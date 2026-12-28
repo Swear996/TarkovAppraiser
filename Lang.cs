@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 namespace TarkovPriceOverlay;
 
 // ------------------------------------------------------------
@@ -67,7 +67,7 @@ static partial class L
         ["Details are saved in:"] = "Details findest du in:",
         ["Already running"] = "Läuft bereits",
         ["What does Tarkov Appraiser send over the internet?"] = "Was sendet Tarkov Appraiser ins Internet?",
-        ["Prices and item data come from tarkov.dev, the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Preise und Item-Daten kommen von tarkov.dev, die Update-Prüfung von GitHub. Um zu zählen, wie viele das Programm nutzen, werden alle 10 Minuten eine zufällige ID (einmal auf deinem PC erzeugt) und die Programmversion gesendet – kein Name, keine Spieldaten, keine IP-Adresse wird gespeichert. Sonst nichts.",
+        ["Prices and item data come from tarkov.dev (if it does not answer: from a copy on the Tarkov Appraiser server), the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Preise und Item-Daten kommen von tarkov.dev (antwortet es nicht: von einer Kopie auf dem Tarkov-Appraiser-Server), die Update-Prüfung von GitHub. Um zu zählen, wie viele das Programm nutzen, werden alle 10 Minuten eine zufällige ID (einmal auf deinem PC erzeugt) und die Programmversion gesendet – kein Name, keine Spieldaten, keine IP-Adresse wird gespeichert. Sonst nichts.",
         ["Something went wrong"] = "Etwas ist schiefgelaufen",
         ["Tarkov Appraiser has to close because of an unexpected error."] = "Tarkov Appraiser muss wegen eines unerwarteten Fehlers beendet werden.",
         ["An unexpected error happened. Tarkov Appraiser keeps running."] = "Ein unerwarteter Fehler ist aufgetreten. Tarkov Appraiser läuft weiter.",

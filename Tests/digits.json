@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.6
+// Tarkov Appraiser 2.7
 // Number recognition: pictures from the game (Tests\images) and what must be read from them.
 //   Kind   = "stack" (number in the corner of a cell), "durability" (armor "179/190"), "keyuses" (red "40/40")
 //   Cursor = mouse position in the picture [x, y]

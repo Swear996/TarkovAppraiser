@@ -1,12 +1,12 @@
-// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 using System.Text;
 using System.Text.Json;
 
 namespace TarkovPriceOverlay;
 
 // ------------------------------------------------------------
-//  Ammo values (penetration, damage, armor damage) from tarkov.dev.
-//  Loaded once in the background and saved, so they are there right away on the next start.
+//  Ammo values (penetration, damage, armor damage). They come with the price list (json.tarkov.dev)
+//  and are saved, so they are there right away on the next start - also without internet.
 // ------------------------------------------------------------
 static class AmmoStats
 {
@@ -22,40 +22,42 @@ static class AmmoStats
 
     static string CacheFile(string mode) => Path.Combine(SettingsStore.Dir, $"ammo-{mode}.json");
 
+    static string ModeOf(AppSettings s) => s.GameMode == "pve" ? "pve" : "regular";
+
+    // the values saved by the last price download, right away
     public static async Task LoadAsync(AppSettings s)
     {
-        string mode = s.GameMode == "pve" ? "pve" : "regular";
         try
         {
-            string file = CacheFile(mode);
-            if (File.Exists(file))
-            {
-                var cached = Parse(await File.ReadAllTextAsync(file));
-                Merge(cached);
-            }
+            string file = CacheFile(ModeOf(s));
+            if (File.Exists(file)) Merge(Parse(await File.ReadAllTextAsync(file)));
         }
         catch (Exception ex)
         {
             Log.Write("Ammo values (saved): " + ex.Message);
         }
+    }
 
+    // saves the values of the price list (same layout as older versions used, so their saved files still work)
+    public static void Save(AppSettings s, Dictionary<string, Stats> values)
+    {
+        if (values.Count == 0) return;
         try
         {
-            string args = mode == "pve" ? "(gameMode: pve)" : "";
-            string query = "{ ammo" + args + " { item { id } damage penetrationPower armorDamage projectileCount } }";
-            using var content = new StringContent(JsonSerializer.Serialize(new { query }), Encoding.UTF8, "application/json");
-            using var resp = await TarkovApi.Http.PostAsync("https://api.tarkov.dev/graphql", content);
-            string raw = await resp.Content.ReadAsStringAsync();
-            var map = Parse(raw);
-            if (map.Count == 0) throw new Exception("no ammo in the answer: " + (raw.Length > 200 ? raw[..200] : raw));
-            Merge(map);
+            var ammo = values.Select(kv => new
+            {
+                item = new { id = kv.Key },
+                damage = kv.Value.Damage,
+                penetrationPower = kv.Value.Penetration,
+                armorDamage = kv.Value.ArmorDamage,
+                projectileCount = kv.Value.Pellets
+            });
             Directory.CreateDirectory(SettingsStore.Dir);
-            await File.WriteAllTextAsync(CacheFile(mode), raw);
-            Log.Write($"Ammo values: {map.Count} loaded");
+            File.WriteAllText(CacheFile(ModeOf(s)), JsonSerializer.Serialize(new { data = new { ammo } }));
         }
         catch (Exception ex)
         {
-            Log.Write("Ammo values could not be loaded: " + ex.Message, true);
+            Log.Write("Could not save the ammo values: " + ex.Message);
         }
     }
 

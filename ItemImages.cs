@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Text;
@@ -76,14 +76,10 @@ static class ItemImages
             urls.Add($"https://assets.tarkov.dev/{id}-512.webp");
             urls.Add($"https://assets.tarkov.dev/{id}-grid-image.webp");
             urls.Add($"https://assets.tarkov.dev/{id}-icon.webp");
+            urls.Add($"https://assets.tarkov.dev/{id}-base-image.webp");
             urls.Add($"https://assets.tarkov.dev/{id}-base-image.png");   // PNG: readable even without a WebP decoder
 
-            // 3. only if none of them works: ask the tarkov.dev API (slower, reserve)
             if (await TryUrlsAsync(id, file, urls) is Image direct) return direct;
-            var queried = new List<string>();
-            try { queried.AddRange(await QueryLinksAsync(id)); }
-            catch (Exception ex) { Log.Write($"Item image query {id}: {ex.Message}"); }
-            if (await TryUrlsAsync(id, file, queried.Except(urls).ToList()) is Image fromApi) return fromApi;
 
             lock (Lock) Failed.Add(id);
             Log.Write("No item image available for " + id, true);
@@ -127,33 +123,6 @@ static class ItemImages
             }
         }
         return null;
-    }
-
-    static async Task<List<string>> QueryLinksAsync(string id)
-    {
-        var list = new List<string>();
-        if (!Regex.IsMatch(id, "^[0-9a-f]{24}$")) return list;
-
-        var body = JsonSerializer.Serialize(new
-        {
-            query = "{ item(id: \"" + id + "\") { image512pxLink gridImageLink iconLink baseImageLink } }"
-        });
-        using var content = new StringContent(body, Encoding.UTF8, "application/json");
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(6));
-        using var resp = await TarkovApi.Http.PostAsync("https://api.tarkov.dev/graphql", content, cts.Token);
-        resp.EnsureSuccessStatusCode();
-
-        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-        if (!doc.RootElement.TryGetProperty("data", out var data) ||
-            !data.TryGetProperty("item", out var item) ||
-            item.ValueKind != JsonValueKind.Object)
-            return list;
-
-        foreach (var prop in new[] { "image512pxLink", "gridImageLink", "iconLink", "baseImageLink" })
-            if (item.TryGetProperty(prop, out var u) && u.ValueKind == JsonValueKind.String &&
-                !string.IsNullOrEmpty(u.GetString()))
-                list.Add(u.GetString()!);
-        return list;
     }
 
     // Square 192 px bitmap, picture centered (keeps the aspect ratio)

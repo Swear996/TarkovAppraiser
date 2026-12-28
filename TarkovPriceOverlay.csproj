@@ -1,4 +1,4 @@
-﻿<!-- Tarkov Appraiser 2.6 -->
+﻿<!-- Tarkov Appraiser 2.7 -->
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
@@ -13,7 +13,7 @@
     <Product>Tarkov Appraiser</Product>
     <AssemblyTitle>Tarkov Appraiser</AssemblyTitle>
     <ApplicationIcon>Assets\TarkovAppraiser.ico</ApplicationIcon>
-    <Version>2.6.0</Version>
+    <Version>2.7.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

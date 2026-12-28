@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 namespace TarkovPriceOverlay;
 
 public sealed record ChangelogEntry(string Version, string Date, string[] Items);
@@ -12,10 +12,16 @@ public sealed record ChangelogEntry(string Version, string Date, string[] Items)
 // ------------------------------------------------------------
 public static class Changelog
 {
-    public const string Current = "2.6";
+    public const string Current = "2.7";
 
     public static readonly ChangelogEntry[] Entries =
     {
+        new("2.7", "2026-12-28", new[]
+        {
+            "More reliable data: tarkov.dev switched off its old server - Tarkov Appraiser now only uses the data files that tarkov.dev recommends.",
+            "Backup: if tarkov.dev does not answer, prices and item facts come from a copy on the Tarkov Appraiser server. Without internet the saved prices are used as before.",
+            "Pictures and links: every item has its picture, and \"Open on tarkov.dev\" / \"Open in the wiki\" go straight to the right page."
+        }),
         new("2.6", "2026-12-28", new[]
         {
             "New languages: the program is now also in Russian, Spanish, Portuguese (Brazil), Polish, French and Chinese - click the flag at the top right.",

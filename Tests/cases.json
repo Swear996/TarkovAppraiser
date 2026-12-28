@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.6
+// Tarkov Appraiser 2.7
 [
  {
   "expect": "PP-19-01 Vityaz 9x19 30-round magazine",
@@ -446,13 +446,13 @@
   ]
  },
  {
-  "expect": "Medical documents",
+  "expect": "Medical documents (Season 2)",
   "box": [
    113,
    26
   ],
   "readings": [
-   "Medical documents"
+   "Medical documents (Season 2)"
   ]
  },
  {

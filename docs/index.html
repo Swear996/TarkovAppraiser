@@ -1,5 +1,5 @@
 ﻿<!doctype html>
-<!-- Tarkov Appraiser 2.6 -->
+<!-- Tarkov Appraiser 2.7 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -497,7 +497,8 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 <script>
 // ------------------------------------------------------------
 //  Live demo: stash + price box + settings, like the program.
-//  Prices come live from api.tarkov.dev; when it can't be reached, example prices are shown.
+//  Prices come live from tarkov.dev (json.tarkov.dev, the copy on the Tarkov Appraiser server as reserve);
+//  when neither can be reached, example prices are shown.
 // ------------------------------------------------------------
 (function () {
   "use strict";
@@ -540,7 +541,6 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   });
   applyLang();
 
-  const API = "https://api.tarkov.dev/graphql";
   const ASSET = id => "https://assets.tarkov.dev/" + id + "-grid-image.webp";
   const TRADER_ID = { Prapor: "54cb50c76803fa8b248b4571", Therapist: "54cb57776803fa99248b456e", Skier: "58330581ace78e27b8b10cee",
     Peacekeeper: "5935c25fb3acc3127c3d8cd9", Mechanic: "5a7c2eca46aef81a7ca2145d", Ragman: "5ac3b934156ae10c4430e83c",
@@ -747,48 +747,28 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   }
 
   // ---- live prices from tarkov.dev ----
-  const FIELDS = "id name shortName width height basePrice avg24hPrice lastLowPrice types gridImageLink " +
-    "sellFor { priceRUB vendor { name normalizedName } } " +
-    "properties { ...on ItemPropertiesAmmo { penetrationPower damage armorDamage projectileCount } ...on ItemPropertiesKey { uses } }";
-  // GET first (a "simple" request: no CORS preflight), POST as second try
-  async function gql(query) {
-    const tries = [
-      () => fetch(API + "?query=" + encodeURIComponent(query)),
-      () => fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query }) })
-    ];
-    let last;
-    for (const t of tries) {
-      try {
-        const r = await t();
-        const j = await r.json();
-        if (j.data) return j.data;
-        last = new Error(j.errors && j.errors[0] ? j.errors[0].message || String(j.errors[0]) : "no data");
-      } catch (e) { last = e; }
-    }
-    throw last;
-  }
-  function fromApi(x, old) {
-    const traders = (x.sellFor || []).filter(s => s.vendor && s.vendor.normalizedName !== "flea-market" && s.priceRUB > 0)
-      .map(s => ({ name: s.vendor.name, price: s.priceRUB })).sort((a, b) => b.price - a.price);
-    const p = x.properties || {};
-    const it = old || {};
-    Object.assign(it, { id: x.id, name: x.name, short: x.shortName || x.name, w: x.width || 1, h: x.height || 1, base: x.basePrice || 0,
-      low: x.lastLowPrice || 0, avg: x.avg24hPrice || 0, traders, noFlea: (x.types || []).includes("noFlea"), img: x.gridImageLink || ASSET(x.id) });
-    if (p.penetrationPower != null) it.ammo = [p.penetrationPower, p.damage, p.armorDamage, p.projectileCount || 1];
-    if (p.uses != null) it.key = [it.key ? it.key[0] : "", it.key ? it.key[1] : null, p.uses];
-    return it;
-  }
   const state = $("#liveState");
   let stateMsg = "Loading prices from tarkov.dev …";
   function setState(kind, msg) { stateMsg = msg; state.className = "live" + (kind ? " " + kind : ""); state.textContent = t(msg); }
-  // ---- reserve: the static files of json.tarkov.dev (the same source as the program uses) ----
-  const JSON_BASE = () => "https://json.tarkov.dev/" + (S.mode === "pve" ? "pve" : S.mode === "season" ? "pvp-season" : "regular") + "/";
-  // the tarkov.dev API knows only PvP and PvE: Season comes from the static files alone
-  const gqlMode = () => { if (S.mode === "season") throw new Error("season: static files"); return S.mode === "pve" ? ", gameMode: pve" : ""; };
+  // ---- the static data files of tarkov.dev (the same source as the program uses);
+  //      the copy on the Tarkov Appraiser server when json.tarkov.dev does not answer ----
+  const MODE_PATH = () => (S.mode === "pve" ? "pve" : S.mode === "season" ? "pvp-season" : "regular") + "/";
+  const SOURCES = ["https://json.tarkov.dev/", "https://tarkov-appraiser-online.nicoruethrich.workers.dev/data/"];
   const jsonCache = {};
+  async function fetchJson(path) {
+    let last;
+    for (const root of SOURCES) {
+      try {
+        const r = await fetch(root + path);
+        if (!r.ok) throw new Error(r.status);
+        return await r.json();
+      } catch (e) { last = e; console.warn(root + path, e); }
+    }
+    throw last;
+  }
   async function jsonFile(name) {
-    const key = JSON_BASE() + name;
-    if (!jsonCache[key]) jsonCache[key] = fetch(key).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const key = MODE_PATH() + name;
+    if (!jsonCache[key]) jsonCache[key] = fetchJson(key);
     try { return await jsonCache[key]; } catch (e) { delete jsonCache[key]; throw e; }
   }
   // one item of the static file -> demo item (names come from the language file)
@@ -823,35 +803,22 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
   }
   async function loadKeyMaps() {
     const maps = {};
-    try {
-      const d = await gql("{ maps { name locks { key { id } } } }");
-      (d.maps || []).forEach(m => (m.locks || []).forEach(l => addLock(maps, l.key && l.key.id, m.name)));
-    } catch (apiError) {
-      // reserve: the static map file (map names come from the language file)
-      const [d, n] = await Promise.all([jsonFile("maps"), jsonFile("maps_en").catch(() => ({ data: {} }))]);
-      const raw = d.data && (d.data.maps || d.data), names = (n && n.data) || {};
-      const list = Array.isArray(raw) ? raw : Object.values(raw || {});
-      list.forEach(m => {
-        if (!m || !m.locks) return;
-        const name = names[m.name] || (/ Name$/.test(m.name || "") ? m.normalizedName : m.name);
-        m.locks.forEach(l => addLock(maps, l && (typeof l.key === "string" ? l.key : l.key && l.key.id), name));
-      });
-    }
+    // the static map file (map names come from the language file)
+    const [d, n] = await Promise.all([jsonFile("maps"), jsonFile("maps_en").catch(() => ({ data: {} }))]);
+    const raw = d.data && (d.data.maps || d.data), names = (n && n.data) || {};
+    const list = Array.isArray(raw) ? raw : Object.values(raw || {});
+    list.forEach(m => {
+      if (!m || !m.locks) return;
+      const name = names[m.name] || (/ Name$/.test(m.name || "") ? m.normalizedName : m.name);
+      m.locks.forEach(l => addLock(maps, l && (typeof l.key === "string" ? l.key : l.key && l.key.id), name));
+    });
     if (Object.keys(maps).length) { KEYMAPS = maps; refresh(); }
   }
 
   async function loadPrices() {
     setState("", "Loading prices from tarkov.dev …");
     try {
-      try {
-        const ids = JSON.stringify(ITEMS.map(i => i.id));
-        const d = await gql("{ items(ids: " + ids + gqlMode() + ") { " + FIELDS + " } }");
-        const byId = {}; d.items.forEach(x => byId[x.id] = x);
-        ITEMS.forEach(it => { if (byId[it.id]) fromApi(byId[it.id], it); });
-      } catch (apiError) {
-        console.warn("tarkov.dev API:", apiError, "- using json.tarkov.dev");
-        await loadFromJson();   // the API is busy: the static price files
-      }
+      await loadFromJson();
       S.noSeasonFlea = S.mode === "season" && !ITEMS.some(i => i.low > 0);   // start of a season: not scanned yet
       setState("ok", S.mode === "pve" ? "● Live PvE prices from tarkov.dev" : S.mode === "season" ? "● Live Season prices from tarkov.dev" : "● Live PvP prices from tarkov.dev");
       if (!KEYMAPS) loadKeyMaps().catch(e => console.warn("key maps:", e));
@@ -875,18 +842,13 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
     if (v.length < 3) { sugg.hidden = true; return; }
     tmr = setTimeout(async () => {
       try {
-        try {
-          const d = await gql("{ items(name: " + JSON.stringify(v) + gqlMode() + ") { " + FIELDS + " } }");
-          results = d.items.slice(0, 8).map(x => fromApi(x));
-        } catch (apiError) {
-          // reserve: search the names in the static files
-          const [d, n] = await Promise.all([jsonFile("items"), jsonFile("items_en")]);
-          const items = d.data.items, names = n.data, words = v.toLowerCase().split(/\s+/);
-          results = Object.keys(items).filter(id => {
-            const nm = ((names[id + " Name"] || "") + " " + (names[id + " ShortName"] || "")).toLowerCase();
-            return nm.trim() && words.every(w => nm.includes(w));
-          }).slice(0, 8).map(id => fromJson(id, items[id], names));
-        }
+        // search the names in the static files
+        const [d, n] = await Promise.all([jsonFile("items"), jsonFile("items_en")]);
+        const items = d.data.items, names = n.data, words = v.toLowerCase().split(/\s+/);
+        results = Object.keys(items).filter(id => {
+          const nm = ((names[id + " Name"] || "") + " " + (names[id + " ShortName"] || "")).toLowerCase();
+          return nm.trim() && words.every(w => nm.includes(w));
+        }).slice(0, 8).map(id => fromJson(id, items[id], names));
         sugg.innerHTML = results.length ? results.map((r, k) => '<button data-k="' + k + '"><img src="' + r.img + '" alt="">' + esc(r.name) +
           '<span class="p">' + (r.low ? money(r.low) : "") + "</span></button>").join("") : '<button disabled>' + t("Nothing found") + "</button>";
       } catch (e) {

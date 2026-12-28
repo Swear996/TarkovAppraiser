@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.6
+// Tarkov Appraiser 2.7
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Media.Ocr;

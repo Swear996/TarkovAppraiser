@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.6
+// Tarkov Appraiser 2.7
 // Tarkov Appraiser - usage counter (Cloudflare Worker + D1)
 //
 // The program sends an anonymous signal every 10 minutes: a random ID that is created once on the PC
@@ -10,11 +10,101 @@
 //
 // The numbers are private: /online needs the secret ADMIN_KEY (Worker > Settings > Variables and Secrets).
 // Needs a D1 database bound as "DB". The tables are created by the worker itself.
+//
+// Backup copy of the tarkov.dev data files (used by the program only when json.tarkov.dev does not answer):
+//   GET  /data/<mode>/<file>         e.g. /data/regular/items, /data/pve/items_de  -> the saved copy
+//   GET  /data-status?key=…          -> which files are saved and how old they are
+//   GET  /data-refresh?key=…         -> runs one update round now (to fill the copy for the first time)
+// Needs a KV namespace bound as "DATA" and a Cron Trigger (every 30 minutes: */30 * * * *).
+// Stays within the free plan: each round fetches at most 1 big file (items / maps) + 10 small files,
+// price files are renewed every 3 hours, all other files once a day (about 185 KV writes a day, 177 MB in total).
 
 const WINDOW = 15 * 60;          // seconds: counted as online after the last signal
 const COUNT_CACHE = 60;          // seconds: the online number is counted at most once a minute per server
 const KEEP_IDS = 8;              // days: how long the per-day IDs are kept (for the 7-day number)
 const TZ = "Europe/Berlin";      // what "today" means
+
+// ---- backup copy of json.tarkov.dev ----
+const DATA_SOURCE = "https://json.tarkov.dev/";
+const MODES = ["regular", "pve", "pvp-season"];
+const LANGS = ["en", "de", "ru", "fr", "es", "it", "pl", "pt", "cs", "hu", "ro", "sk", "tr", "ja", "ko", "zh"];
+const PRICES_EVERY = 3 * 3600;   // seconds: price files ("items")
+const OTHER_EVERY = 24 * 3600;   // seconds: all other files (names, maps, barters, crafts, hideout, traders)
+const RETRY_MISSING = 24 * 3600; // a file tarkov.dev does not have is asked for again after a day
+const SMALL_PER_ROUND = 10;
+
+function dataFiles() {
+  const files = [];
+  for (const m of MODES) {
+    files.push(m + "/items");
+    for (const f of ["traders", "maps", "barters", "crafts", "hideout"]) files.push(m + "/" + f);
+    for (const l of LANGS) for (const f of ["items", "maps", "hideout"]) files.push(m + "/" + f + "_" + l);
+  }
+  return files;
+}
+const DATA_FILES = new Set(dataFiles());
+const isPrices = f => /\/items$/.test(f);
+const isBig = f => /\/(items|maps)$/.test(f);   // 9-18 MB: at most one of them per round
+
+async function savedTimes(env) {
+  const times = {};
+  let cursor;
+  do {
+    const page = await env.DATA.list({ cursor });
+    for (const k of page.keys) times[k.name] = k.metadata || {};
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return times;
+}
+
+// one update round: the stalest files that are due, at most 1 big + SMALL_PER_ROUND small ones
+async function refreshData(env) {
+  const now = Math.floor(Date.now() / 1000);
+  const times = await savedTimes(env);
+  const due = [...DATA_FILES]
+    .map(f => {
+      const m = times[f];
+      const age = m && m.t ? now - m.t : Infinity;
+      const every = m && m.missing ? RETRY_MISSING : isPrices(f) ? PRICES_EVERY : OTHER_EVERY;
+      return { f, age, due: age >= every };
+    })
+    .filter(x => x.due)
+    .sort((a, b) => b.age - a.age);
+  const pick = [...due.filter(x => isBig(x.f)).slice(0, 1), ...due.filter(x => !isBig(x.f)).slice(0, SMALL_PER_ROUND)];
+  const done = [];
+  for (const { f } of pick) {
+    try {
+      const resp = await fetch(DATA_SOURCE + f, { headers: { "User-Agent": "TarkovAppraiser-backup" } });
+      if (resp.status === 404) {
+        await env.DATA.put(f, "", { metadata: { t: now, missing: true } });
+        done.push(f + " (not on tarkov.dev)");
+        continue;
+      }
+      if (!resp.ok) { done.push(f + " HTTP " + resp.status); continue; }
+      await env.DATA.put(f, resp.body, { metadata: { t: now } });   // streamed, not parsed (little CPU time)
+      done.push(f);
+    } catch (e) {
+      done.push(f + " error: " + e.message);
+    }
+  }
+  return { updated: done, stillDue: due.length - pick.length };
+}
+
+async function dataStatus(env) {
+  const now = Math.floor(Date.now() / 1000);
+  const times = await savedTimes(env);
+  const files = [...DATA_FILES].map(f => {
+    const m = times[f];
+    return { file: f, hoursOld: m && m.t ? Math.round((now - m.t) / 360) / 10 : null, missing: !!(m && m.missing) };
+  });
+  return {
+    saved: files.filter(x => x.hoursOld !== null && !x.missing).length,
+    notOnTarkovDev: files.filter(x => x.missing).length,
+    notYet: files.filter(x => x.hoursOld === null).length,
+    total: files.length,
+    files,
+  };
+}
 
 let cached = { n: 0, at: 0 };
 let schemaReady = false;
@@ -133,11 +223,39 @@ async function stats(env, now) {
 }
 
 export default {
+  // Cron Trigger (every 30 minutes): renews the backup copy of the tarkov.dev files
+  async scheduled(event, env, ctx) {
+    if (env.DATA) ctx.waitUntil(refreshData(env));
+  },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const now = Math.floor(Date.now() / 1000);
 
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
+
+    // backup copy of a tarkov.dev data file
+    if (url.pathname.startsWith("/data/") && request.method === "GET") {
+      const file = url.pathname.slice(6);
+      if (!env.DATA || !DATA_FILES.has(file)) return json({ error: "unknown file" }, 404);
+      const { value, metadata } = await env.DATA.getWithMetadata(file, { type: "stream" });
+      if (!value || (metadata && metadata.missing)) return json({ error: "not saved yet" }, 404);
+      return new Response(value, {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=600",
+          "X-Saved-At": metadata && metadata.t ? new Date(metadata.t * 1000).toISOString() : "",
+          ...CORS,
+        },
+      });
+    }
+
+    if (url.pathname === "/data-status" || url.pathname === "/data-refresh") {
+      if (!env.ADMIN_KEY || url.searchParams.get("key") !== env.ADMIN_KEY) return json({ error: "not allowed" }, 403);
+      if (!env.DATA) return json({ error: "no KV namespace bound as DATA" }, 500);
+      const result = url.pathname === "/data-refresh" ? await refreshData(env) : await dataStatus(env);
+      return json(result, 200, { "Cache-Control": "no-store" });
+    }
 
     if (url.pathname === "/ping" && request.method === "POST") {
       await ensureSchema(env);

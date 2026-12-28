@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.6
+// Tarkov Appraiser 2.7
 namespace TarkovPriceOverlay;
 
 // History page and the search field of the sidebar (part of SettingsForm, see SettingsForm.cs)

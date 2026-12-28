@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Diagnostics;
@@ -41,40 +41,63 @@ static class TarkovApi
     static string CachePath(AppSettings s) =>
         Path.Combine(SettingsStore.Dir, $"items-{s.ApiLanguage}-{s.GameMode}.json");
 
-    // 3 attempts; if tarkov.dev does not answer, the last saved price list is used
+    // ---- where the data comes from ----
+    // 1. json.tarkov.dev - the static data files of tarkov.dev (prices, names, maps, barters, crafts, hideout, traders)
+    // 2. the same files as a copy on the Tarkov Appraiser server (Cloudflare Worker, updated every few hours),
+    //    used only when json.tarkov.dev does not answer
+    internal static readonly string[] DataSources =
+    {
+        "https://json.tarkov.dev/",
+        Online.Url + "/data/",
+    };
+
+    static string SourceName(string root) => root == DataSources[0] ? "json.tarkov.dev" : "backup copy";
+
+    // a data file ("regular/items"), from the first source that answers
+    internal static async Task<JsonDocument> GetDataJsonAsync(string path)
+    {
+        Exception? last = null;
+        foreach (var root in DataSources)
+        {
+            try
+            {
+                using var resp = await Http.GetAsync(root + path, HttpCompletionOption.ResponseHeadersRead);
+                resp.EnsureSuccessStatusCode();
+                using var stream = await resp.Content.ReadAsStreamAsync();
+                var doc = await JsonDocument.ParseAsync(stream);
+                if (root != DataSources[0]) Log.Write($"{path}: loaded from the backup copy");
+                return doc;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+                Log.Write($"{path} ({SourceName(root)}): {ex.Message}");
+            }
+        }
+        throw last ?? new Exception("no data source");
+    }
+
+    // 3 rounds (each: json.tarkov.dev, then the backup copy); if both fail, the last saved price list is used
     public static async Task<List<Item>> LoadItemsAsync(AppSettings s)
     {
         Exception? last = null;
         for (int attempt = 1; attempt <= 3; attempt++)
         {
-            // Source 1: json.tarkov.dev (static JSON files)
-            try
+            foreach (var root in DataSources)
             {
-                var items = await FetchJsonAsync(s);
-                SaveCache(s, items);
-                UsedCache = false;
-                Log.Write($"Prices loaded from json.tarkov.dev ({items.Count} items).");
-                return items;
-            }
-            catch (Exception ex)
-            {
-                last = ex;
-                Log.Write($"json.tarkov.dev attempt {attempt}/3 failed: {ex.Message}", true);
-            }
-
-            // Source 2: api.tarkov.dev (GraphQL) as fallback - not for Season, it would give PvP flea prices
-            if (s.GameMode != "pvp-season") try
-            {
-                var items = await FetchAsync(s, attempt > 1 && s.ApiLanguage == "en");
-                SaveCache(s, items);
-                UsedCache = false;
-                Log.Write($"Prices loaded from api.tarkov.dev ({items.Count} items).");
-                return items;
-            }
-            catch (Exception ex)
-            {
-                last = ex;
-                Log.Write($"api.tarkov.dev attempt {attempt}/3 failed: {ex.Message}", true);
+                try
+                {
+                    var items = await FetchJsonAsync(s, root);
+                    SaveCache(s, items);
+                    UsedCache = false;
+                    Log.Write($"Prices loaded from {SourceName(root)} ({items.Count} items).");
+                    return items;
+                }
+                catch (Exception ex)
+                {
+                    last = ex;
+                    Log.Write($"{SourceName(root)} attempt {attempt}/3 failed: {ex.Message}", true);
+                }
             }
 
             if (attempt < 3) await Task.Delay(4000);
@@ -157,18 +180,17 @@ static class TarkovApi
                 .ToList();
             if (missing.Count == 0) return;
 
-            // 1. Get the image links from the API (a failure here is not fatal)
+            // 1. Get the image links from the traders data file (a failure here is not fatal)
             var links = new Dictionary<string, List<string>>();
             try
             {
-                var body = JsonSerializer.Serialize(new { query = "{ traders { id imageLink image4xLink } }" });
-                using var content = new StringContent(body, Encoding.UTF8, "application/json");
-                using var resp = await Http.PostAsync("https://api.tarkov.dev/graphql", content);
-                string raw = await resp.Content.ReadAsStringAsync();
-                resp.EnsureSuccessStatusCode();
-
-                using var doc = JsonDocument.Parse(raw);
-                foreach (var t in doc.RootElement.GetProperty("data").GetProperty("traders").EnumerateArray())
+                using var doc = await GetDataJsonAsync("regular/traders");
+                var data = doc.RootElement.GetProperty("data");
+                if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("traders", out var inner)) data = inner;
+                var traders = data.ValueKind == JsonValueKind.Array
+                    ? data.EnumerateArray().ToList()
+                    : data.EnumerateObject().Select(p => p.Value).ToList();
+                foreach (var t in traders)
                 {
                     string id = t.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? "" : "";
                     var list = new List<string>();
@@ -217,10 +239,10 @@ static class TarkovApi
         }
     }
 
-    // json.tarkov.dev: /{mode}/items (prices) + /{mode}/items_{language} (names)
-    static async Task<List<Item>> FetchJsonAsync(AppSettings s)
+    // /{mode}/items (prices) + /{mode}/items_{language} (names), from json.tarkov.dev or the backup copy
+    static async Task<List<Item>> FetchJsonAsync(AppSettings s, string root)
     {
-        string baseUrl = $"https://json.tarkov.dev/{s.GameMode}/";
+        string baseUrl = $"{root}{s.GameMode}/";
 
         // --- Names from the language file ---
         var names = new Dictionary<string, string>();
@@ -294,80 +316,21 @@ static class TarkovApi
                 GetLong(item, "avg24hPrice"), GetLong(item, "lastLowPrice"),
                 traders, id,
                 GetLong(item, "basePrice"), ImageUrl(item), HasType(item, "noFlea"),
-                Math.Max(1, GetInt(item, "stackMaxSize", 1)), GetDouble(item, "changeLast48hPercent")));
+                Math.Max(1, GetInt(item, "stackMaxSize", 1)), GetDouble(item, "changeLast48hPercent"),
+                GetStr(item, "link"), GetStr(item, "wikiLink")));
         }
 
         if (list.Count == 0) throw new Exception("No items read");
         AmmoStats.Merge(ammo);
+        AmmoStats.Save(s, ammo);                     // kept for starts without internet
         ItemInfo.MergeFromPriceList(armor, keys);
+        ItemInfo.SaveGear(s, armor, keys);
         Log.Write($"Ammo values in the price list: {ammo.Count}");
         return Mark(s, list);
     }
 
-    static async Task<List<Item>> FetchAsync(AppSettings s, bool omitLang)
-    {
-        var args = new List<string>();
-        if (!omitLang) args.Add("lang: " + s.ApiLanguage);
-        if (s.GameMode == "pve") args.Add("gameMode: pve");
-        string argText = args.Count > 0 ? "(" + string.Join(", ", args) + ")" : "";
-
-        string query =
-            "{ items" + argText + " { id name shortName width height avg24hPrice lastLowPrice changeLast48hPercent basePrice types " +
-            "image512pxLink gridImageLink baseImageLink sellFor { priceRUB vendor { name normalizedName } } } }";
-
-        var body = JsonSerializer.Serialize(new { query });
-        using var content = new StringContent(body, Encoding.UTF8, "application/json");
-        using var resp = await Http.PostAsync("https://api.tarkov.dev/graphql", content);
-        string raw = await resp.Content.ReadAsStringAsync();
-
-        if (!resp.IsSuccessStatusCode)
-            throw new Exception($"HTTP {(int)resp.StatusCode}: {Truncate(raw)}");
-
-        using var doc = JsonDocument.Parse(raw);
-        if (!doc.RootElement.TryGetProperty("data", out var data) ||
-            data.ValueKind != JsonValueKind.Object ||
-            !data.TryGetProperty("items", out var itemsEl) ||
-            itemsEl.ValueKind != JsonValueKind.Array)
-            throw new Exception("API response contains no data: " + Truncate(raw));
-
-        var list = new List<Item>();
-
-        foreach (var it in itemsEl.EnumerateArray())
-        {
-            string name = it.GetProperty("name").GetString() ?? "";
-            string shortName = it.GetProperty("shortName").GetString() ?? "";
-            string itemId = it.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.String
-                ? idEl.GetString() ?? "" : "";
-            int w = GetInt(it, "width", 1);
-            int h = GetInt(it, "height", 1);
-
-            var traders = new List<TraderPrice>();
-            if (it.TryGetProperty("sellFor", out var sf) && sf.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var entry in sf.EnumerateArray())
-                {
-                    var vendor = entry.GetProperty("vendor");
-                    string norm = vendor.GetProperty("normalizedName").GetString() ?? "";
-                    if (norm == "flea-market") continue;
-
-                    long p = GetLong(entry, "priceRUB");
-                    if (p > 0)
-                        traders.Add(new TraderPrice(vendor.GetProperty("name").GetString() ?? "?", p));
-                }
-            }
-            traders.Sort((a, b) => b.Price.CompareTo(a.Price));
-
-            list.Add(new Item(
-                name, shortName, Norm(name), Norm(shortName),
-                Math.Max(1, w * h),
-                GetLong(it, "avg24hPrice"), GetLong(it, "lastLowPrice"),
-                traders, itemId,
-                GetLong(it, "basePrice"), ImageUrl(it), HasType(it, "noFlea"), 1, GetDouble(it, "changeLast48hPercent")));
-        }
-        return Mark(s, list);
-    }
-
-    static string Truncate(string s) => s.Length > 300 ? s[..300] : s;
+    static string? GetStr(JsonElement e, string prop) =>
+        e.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(v.GetString()) ? v.GetString() : null;
 
     static double GetDouble(JsonElement e, string prop) =>
         e.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;

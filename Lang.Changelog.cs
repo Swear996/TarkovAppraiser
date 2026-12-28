@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 namespace TarkovPriceOverlay;
 
 // ------------------------------------------------------------
@@ -11,6 +11,9 @@ static partial class L
     {
         ["de"] = new()
         {
+            ["More reliable data: tarkov.dev switched off its old server - Tarkov Appraiser now only uses the data files that tarkov.dev recommends."] = "Zuverlässigere Daten: tarkov.dev hat seinen alten Server abgeschaltet – Tarkov Appraiser nutzt jetzt nur noch die Datendateien, die tarkov.dev empfiehlt.",
+            ["Backup: if tarkov.dev does not answer, prices and item facts come from a copy on the Tarkov Appraiser server. Without internet the saved prices are used as before."] = "Backup: Antwortet tarkov.dev nicht, kommen Preise und Item-Infos aus einer Kopie auf dem Tarkov-Appraiser-Server. Ohne Internet werden wie bisher die gespeicherten Preise genutzt.",
+            ["Pictures and links: every item has its picture, and \"Open on tarkov.dev\" / \"Open in the wiki\" go straight to the right page."] = "Bilder und Links: Jedes Item hat sein Bild, und „Auf tarkov.dev öffnen“ / „Im Wiki öffnen“ führen direkt zur richtigen Seite.",
             ["New languages: the program is now also in Russian, Spanish, Portuguese (Brazil), Polish, French and Chinese - click the flag at the top right."] = "Neue Sprachen: Das Programm gibt es jetzt auch auf Russisch, Spanisch, Portugiesisch (Brasilien), Polnisch, Französisch und Chinesisch – einfach oben rechts auf die Flagge klicken.",
             ["Better German: clearer and more consistent wording everywhere."] = "Besseres Deutsch: klarere und einheitlichere Formulierungen überall.",
             ["Language menu: the flag at the top right opens a list of all languages - also in the welcome window and on the website."] = "Sprachmenü: Die Flagge oben rechts öffnet eine Liste aller Sprachen – auch im Willkommensfenster und auf der Website.",
@@ -61,6 +64,9 @@ static partial class L
         },
         ["ru"] = new()
         {
+            ["More reliable data: tarkov.dev switched off its old server - Tarkov Appraiser now only uses the data files that tarkov.dev recommends."] = "Более надёжные данные: tarkov.dev отключил свой старый сервер – Tarkov Appraiser теперь использует только файлы данных, которые рекомендует tarkov.dev.",
+            ["Backup: if tarkov.dev does not answer, prices and item facts come from a copy on the Tarkov Appraiser server. Without internet the saved prices are used as before."] = "Резервная копия: если tarkov.dev не отвечает, цены и данные предметов берутся из копии на сервере Tarkov Appraiser. Без интернета, как и раньше, используются сохранённые цены.",
+            ["Pictures and links: every item has its picture, and \"Open on tarkov.dev\" / \"Open in the wiki\" go straight to the right page."] = "Картинки и ссылки: у каждого предмета есть картинка, а «Открыть на tarkov.dev» / «Открыть в вики» ведут сразу на нужную страницу.",
             ["New languages: the program is now also in Russian, Spanish, Portuguese (Brazil), Polish, French and Chinese - click the flag at the top right."] = "Новые языки: программа теперь также на русском, испанском, португальском (Бразилия), польском, французском и китайском – нажмите на флаг вверху справа.",
             ["Better German: clearer and more consistent wording everywhere."] = "Улучшен немецкий: более понятные и единообразные формулировки.",
             ["Language menu: the flag at the top right opens a list of all languages - also in the welcome window and on the website."] = "Меню языков: флаг вверху справа открывает список всех языков – также в окне приветствия и на сайте.",
@@ -111,6 +117,9 @@ static partial class L
         },
         ["es"] = new()
         {
+            ["More reliable data: tarkov.dev switched off its old server - Tarkov Appraiser now only uses the data files that tarkov.dev recommends."] = "Datos más fiables: tarkov.dev apagó su antiguo servidor – Tarkov Appraiser ahora solo usa los archivos de datos que recomienda tarkov.dev.",
+            ["Backup: if tarkov.dev does not answer, prices and item facts come from a copy on the Tarkov Appraiser server. Without internet the saved prices are used as before."] = "Copia de respaldo: si tarkov.dev no responde, los precios y datos de objetos vienen de una copia en el servidor de Tarkov Appraiser. Sin internet se usan los precios guardados, como antes.",
+            ["Pictures and links: every item has its picture, and \"Open on tarkov.dev\" / \"Open in the wiki\" go straight to the right page."] = "Imágenes y enlaces: cada objeto tiene su imagen, y «Abrir en tarkov.dev» / «Abrir en la wiki» llevan directamente a la página correcta.",
             ["New languages: the program is now also in Russian, Spanish, Portuguese (Brazil), Polish, French and Chinese - click the flag at the top right."] = "Nuevos idiomas: el programa ahora también está en ruso, español, portugués (Brasil), polaco, francés y chino – haz clic en la bandera de arriba a la derecha.",
             ["Better German: clearer and more consistent wording everywhere."] = "Mejor alemán: textos más claros y coherentes en todas partes.",
             ["Language menu: the flag at the top right opens a list of all languages - also in the welcome window and on the website."] = "Menú de idiomas: la bandera de arriba a la derecha abre una lista con todos los idiomas – también en la ventana de bienvenida y en la web.",
@@ -161,6 +170,9 @@ static partial class L
         },
         ["pt"] = new()
         {
+            ["More reliable data: tarkov.dev switched off its old server - Tarkov Appraiser now only uses the data files that tarkov.dev recommends."] = "Dados mais confiáveis: o tarkov.dev desligou seu servidor antigo – o Tarkov Appraiser agora usa só os arquivos de dados que o tarkov.dev recomenda.",
+            ["Backup: if tarkov.dev does not answer, prices and item facts come from a copy on the Tarkov Appraiser server. Without internet the saved prices are used as before."] = "Backup: se o tarkov.dev não responder, os preços e dados dos itens vêm de uma cópia no servidor do Tarkov Appraiser. Sem internet, os preços salvos são usados como antes.",
+            ["Pictures and links: every item has its picture, and \"Open on tarkov.dev\" / \"Open in the wiki\" go straight to the right page."] = "Imagens e links: todo item tem sua imagem, e “Abrir no tarkov.dev” / “Abrir na wiki” levam direto à página certa.",
             ["New languages: the program is now also in Russian, Spanish, Portuguese (Brazil), Polish, French and Chinese - click the flag at the top right."] = "Novos idiomas: o programa agora também está em russo, espanhol, português (Brasil), polonês, francês e chinês – clique na bandeira no canto superior direito.",
             ["Better German: clearer and more consistent wording everywhere."] = "Alemão melhorado: textos mais claros e consistentes em todo lugar.",
             ["Language menu: the flag at the top right opens a list of all languages - also in the welcome window and on the website."] = "Menu de idiomas: a bandeira no canto superior direito abre uma lista com todos os idiomas – também na janela de boas-vindas e no site.",
@@ -211,6 +223,9 @@ static partial class L
         },
         ["pl"] = new()
         {
+            ["More reliable data: tarkov.dev switched off its old server - Tarkov Appraiser now only uses the data files that tarkov.dev recommends."] = "Pewniejsze dane: tarkov.dev wyłączył swój stary serwer – Tarkov Appraiser korzysta teraz tylko z plików danych zalecanych przez tarkov.dev.",
+            ["Backup: if tarkov.dev does not answer, prices and item facts come from a copy on the Tarkov Appraiser server. Without internet the saved prices are used as before."] = "Kopia zapasowa: gdy tarkov.dev nie odpowiada, ceny i dane przedmiotów pochodzą z kopii na serwerze Tarkov Appraiser. Bez internetu jak dotąd używane są zapisane ceny.",
+            ["Pictures and links: every item has its picture, and \"Open on tarkov.dev\" / \"Open in the wiki\" go straight to the right page."] = "Obrazy i linki: każdy przedmiot ma swój obraz, a „Otwórz na tarkov.dev” / „Otwórz na wiki” prowadzą prosto na właściwą stronę.",
             ["New languages: the program is now also in Russian, Spanish, Portuguese (Brazil), Polish, French and Chinese - click the flag at the top right."] = "Nowe języki: program jest teraz także po rosyjsku, hiszpańsku, portugalsku (Brazylia), polsku, francusku i chińsku – kliknij flagę w prawym górnym rogu.",
             ["Better German: clearer and more consistent wording everywhere."] = "Lepszy niemiecki: jaśniejsze i spójniejsze sformułowania wszędzie.",
             ["Language menu: the flag at the top right opens a list of all languages - also in the welcome window and on the website."] = "Menu języków: flaga w prawym górnym rogu otwiera listę wszystkich języków – także w oknie powitalnym i na stronie.",
@@ -261,6 +276,9 @@ static partial class L
         },
         ["fr"] = new()
         {
+            ["More reliable data: tarkov.dev switched off its old server - Tarkov Appraiser now only uses the data files that tarkov.dev recommends."] = "Données plus fiables : tarkov.dev a arrêté son ancien serveur – Tarkov Appraiser n'utilise plus que les fichiers de données recommandés par tarkov.dev.",
+            ["Backup: if tarkov.dev does not answer, prices and item facts come from a copy on the Tarkov Appraiser server. Without internet the saved prices are used as before."] = "Sauvegarde : si tarkov.dev ne répond pas, les prix et les infos des objets viennent d'une copie sur le serveur de Tarkov Appraiser. Sans internet, les prix enregistrés sont utilisés comme avant.",
+            ["Pictures and links: every item has its picture, and \"Open on tarkov.dev\" / \"Open in the wiki\" go straight to the right page."] = "Images et liens : chaque objet a son image, et « Ouvrir sur tarkov.dev » / « Ouvrir sur le wiki » mènent directement à la bonne page.",
             ["New languages: the program is now also in Russian, Spanish, Portuguese (Brazil), Polish, French and Chinese - click the flag at the top right."] = "Nouvelles langues : le programme existe maintenant aussi en russe, espagnol, portugais (Brésil), polonais, français et chinois – clique sur le drapeau en haut à droite.",
             ["Better German: clearer and more consistent wording everywhere."] = "Allemand amélioré : des formulations plus claires et plus cohérentes partout.",
             ["Language menu: the flag at the top right opens a list of all languages - also in the welcome window and on the website."] = "Menu des langues : le drapeau en haut à droite ouvre la liste de toutes les langues – aussi dans la fenêtre d'accueil et sur le site.",
@@ -311,6 +329,9 @@ static partial class L
         },
         ["zh"] = new()
         {
+            ["More reliable data: tarkov.dev switched off its old server - Tarkov Appraiser now only uses the data files that tarkov.dev recommends."] = "更可靠的数据：tarkov.dev 已关闭旧服务器——Tarkov Appraiser 现在只使用 tarkov.dev 推荐的数据文件。",
+            ["Backup: if tarkov.dev does not answer, prices and item facts come from a copy on the Tarkov Appraiser server. Without internet the saved prices are used as before."] = "备份：如果 tarkov.dev 无响应，价格和物品信息会来自 Tarkov Appraiser 服务器上的副本。没有网络时，仍像以前一样使用已保存的价格。",
+            ["Pictures and links: every item has its picture, and \"Open on tarkov.dev\" / \"Open in the wiki\" go straight to the right page."] = "图片和链接：每件物品都有图片，“在 tarkov.dev 上打开”和“在 Wiki 上打开”会直接打开正确的页面。",
             ["New languages: the program is now also in Russian, Spanish, Portuguese (Brazil), Polish, French and Chinese - click the flag at the top right."] = "新语言：程序现在还支持俄语、西班牙语、葡萄牙语（巴西）、波兰语、法语和中文——点击右上角的旗帜即可。",
             ["Better German: clearer and more consistent wording everywhere."] = "改进德语：所有措辞更清晰、更统一。",
             ["Language menu: the flag at the top right opens a list of all languages - also in the welcome window and on the website."] = "语言菜单：右上角的旗帜会打开所有语言的列表——欢迎窗口和网站上也一样。",

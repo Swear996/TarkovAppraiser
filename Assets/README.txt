@@ -7,4 +7,4 @@ To show the official GitHub logo instead:
 2. Copy the white mark as   Assets\github-mark-white.png   into this folder
 3. Run build.bat - the picture is built into TarkovAppraiser.exe automatically.
 
-Tarkov Appraiser 2.6
+Tarkov Appraiser 2.7

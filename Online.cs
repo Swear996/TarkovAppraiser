@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 
@@ -12,7 +12,7 @@ namespace TarkovPriceOverlay;
 // ------------------------------------------------------------
 static class Online
 {
-    const string Url = "https://tarkov-appraiser-online.nicoruethrich.workers.dev";
+    internal const string Url = "https://tarkov-appraiser-online.nicoruethrich.workers.dev";
     static readonly TimeSpan Every = TimeSpan.FromMinutes(10);
 
     static System.Threading.Timer? _timer;

@@ -1,11 +1,12 @@
-// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 using System.Text;
 using System.Text.Json;
 
 namespace TarkovPriceOverlay;
 
 // ------------------------------------------------------------
-//  Extra item facts from tarkov.dev (besides prices):
+//  Extra item facts from tarkov.dev (besides prices), all from its static data files (json.tarkov.dev,
+//  with the backup copy as reserve):
 //  - armor class + durability (armor, helmets, rigs, plates)
 //  - keys: number of uses and the maps they are for
 //  - barters and crafts that use an item (to tell when trading it in is worth more than selling)
@@ -73,111 +74,94 @@ static class ItemInfo
         return map;
     }
 
-    // ---- from the tarkov.dev API: maps (keys), barters, crafts; armor and keys as a reserve ----
+    // ---- saved facts (so they are there right away, also without internet) ----
 
     static string CacheFile(string name, AppSettings s) =>
         Path.Combine(SettingsStore.Dir, $"{name}-{(s.GameMode == "pve" ? "pve" : s.GameMode == "pvp-season" ? "season" : "regular")}-{s.ApiLanguage}.json");
 
+    static readonly JsonSerializerOptions UseJson = new() { IncludeFields = true };   // the (Id, Count) pairs are fields
+
     public static async Task LoadAsync(AppSettings s)
     {
-        string args = "(lang: " + s.ApiLanguage + (s.GameMode == "pve" ? ", gameMode: pve" : "") + ")";
-
-        // one request per part: a big combined request was refused by tarkov.dev ("GraphQL server unavailable"),
-        // and then the key maps were missing ("unknown map")
-        string maps = "{ maps" + args + " { name locks { key { id } } } }";
-        string barters = "{ barters" + args + " { trader { name } level requiredItems { item { id } count } rewardItems { item { id } count } } }";
-        string crafts = "{ crafts" + args + " { station { name } level requiredItems { item { id } count } rewardItems { item { id } count } } }";
-        // saved answer of older versions (maps, barters and crafts in one): used until the new parts are there
-        try
+        // 1. saved facts of the last start
+        bool barters = await LoadSavedUsesAsync("barters-v2", s, u => _barters = u);
+        bool crafts = await LoadSavedUsesAsync("crafts-v2", s, u => _crafts = u);
+        // older versions saved the answers of the old tarkov.dev API: used once until the new files are there
+        LoadOldSaved("item-uses", s, d =>
         {
-            string old = CacheFile("item-uses", s);
-            if (File.Exists(old))
-            {
-                using var cached = JsonDocument.Parse(await File.ReadAllTextAsync(old));
-                if (cached.RootElement.TryGetProperty("data", out var d))
-                {
-                    ParseMaps(d);
-                    if (ParseUses(d, "barters", "Barter", "trader") is { } b) _barters = b;
-                    if (ParseUses(d, "crafts", "Craft", "station") is { } c) _crafts = c;
-                    Loaded?.Invoke();
-                }
-            }
-        }
-        catch (Exception ex) { Log.Write("Item info (old saved): " + ex.Message); }
+            bool any = ParseMaps(d);
+            if (!barters && ParseUses(d, "barters", "Barter", "trader") is { } b) { _barters = b; any = true; }
+            if (!crafts && ParseUses(d, "crafts", "Craft", "station") is { } c) { _crafts = c; any = true; }
+            return any;
+        });
+        LoadOldSaved("item-maps", s, ParseMaps);
+        if (!barters) LoadOldSaved("item-barters", s, d => ParseUses(d, "barters", "Barter", "trader") is { } u && (_barters = u) != null);
+        if (!crafts) LoadOldSaved("item-crafts", s, d => ParseUses(d, "crafts", "Craft", "station") is { } u && (_crafts = u) != null);
+        LoadOldSaved("item-gear", s, ParseGear);   // armor and key uses (written by SaveGear)
 
-        var parts = new List<Task>
-        {
-            LoadFromJsonAsync(s),   // static files: work even when the GraphQL API is busy
-            LoadPartAsync("item-maps", maps, s, ParseMaps),
-        };
-        // the GraphQL API only knows PvP and PvE: for Season the barters and crafts come from the static files alone
-        if (s.GameMode != "pvp-season")
-        {
-            parts.Add(LoadPartAsync("item-barters", barters, s, d => ParseUses(d, "barters", "Barter", "trader") is { } u && (_barters = u) != null));
-            parts.Add(LoadPartAsync("item-crafts", crafts, s, d => ParseUses(d, "crafts", "Craft", "station") is { } u && (_crafts = u) != null));
-        }
-
-        string gear = "{ items(types: [armor, helmet, rig, armorPlate, keys]" +
-                      (s.GameMode == "pve" ? ", gameMode: pve" : "") + ") { id properties { " +
-                      "... on ItemPropertiesArmor { class durability } " +
-                      "... on ItemPropertiesHelmet { class durability } " +
-                      "... on ItemPropertiesChestRig { class durability } " +
-                      "... on ItemPropertiesArmorAttachment { class durability } " +
-                      "... on ItemPropertiesKey { uses } } } }";
-        parts.Add(LoadPartAsync("item-gear", gear, s, ParseGear));
-        await Task.WhenAll(parts);   // side by side: a part that is retried does not hold up the others
+        // 2. the current files
+        await LoadFromJsonAsync(s);
     }
 
-    static async Task LoadPartAsync(string name, string query, AppSettings s, Func<JsonElement, bool> parse)
+    static void LoadOldSaved(string name, AppSettings s, Func<JsonElement, bool> parse)
     {
-        string file = CacheFile(name, s);
         try
         {
-            if (File.Exists(file))
-            {
-                using var cached = JsonDocument.Parse(await File.ReadAllTextAsync(file));
-                if (cached.RootElement.TryGetProperty("data", out var d) && parse(d)) Loaded?.Invoke();
-            }
+            string file = CacheFile(name, s);
+            if (!File.Exists(file)) return;
+            using var cached = JsonDocument.Parse(File.ReadAllText(file));
+            if (cached.RootElement.TryGetProperty("data", out var d) && parse(d)) Loaded?.Invoke();
         }
-        catch (Exception ex)
-        {
-            Log.Write($"Item info '{name}' (saved): " + ex.Message);
-        }
+        catch (Exception ex) { Log.Write($"Item info '{name}' (saved): " + ex.Message); }
+    }
 
-        // tarkov.dev is sometimes busy: tried again after 30 s, 2 min and 5 min
-        int[] waitSeconds = { 0, 30, 120, 300 };
-        for (int attempt = 0; attempt < waitSeconds.Length; attempt++)
+    static async Task<bool> LoadSavedUsesAsync(string name, AppSettings s, Action<Dictionary<string, List<Use>>> set)
+    {
+        try
         {
-            if (waitSeconds[attempt] > 0) await Task.Delay(TimeSpan.FromSeconds(waitSeconds[attempt]));
-            try
-            {
-                using var content = new StringContent(JsonSerializer.Serialize(new { query }), Encoding.UTF8, "application/json");
-                using var resp = await TarkovApi.Http.PostAsync("https://api.tarkov.dev/graphql", content);
-                string raw = await resp.Content.ReadAsStringAsync();
-                using var doc = JsonDocument.Parse(raw);
-                if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object || !parse(data))
-                    throw new Exception(raw.Length > 300 ? raw[..300] : raw);
-                Directory.CreateDirectory(SettingsStore.Dir);
-                await File.WriteAllTextAsync(file, raw);
-                Loaded?.Invoke();
-                Log.Write($"Item info '{name}' loaded");
-                return;
-            }
-            catch (Exception ex)
-            {
-                Log.Write($"Item info '{name}' could not be loaded (try {attempt + 1}): " + ex.Message, attempt == waitSeconds.Length - 1);
-            }
+            string file = CacheFile(name, s);
+            if (!File.Exists(file)) return false;
+            var uses = JsonSerializer.Deserialize<Dictionary<string, List<Use>>>(await File.ReadAllTextAsync(file), UseJson);
+            if (uses == null || uses.Count == 0) return false;
+            set(uses);
+            Loaded?.Invoke();
+            return true;
         }
+        catch (Exception ex) { Log.Write($"Item info '{name}' (saved): " + ex.Message); return false; }
+    }
+
+    static void SaveUses(string name, AppSettings s, Dictionary<string, List<Use>> uses)
+    {
+        try
+        {
+            Directory.CreateDirectory(SettingsStore.Dir);
+            File.WriteAllText(CacheFile(name, s), JsonSerializer.Serialize(uses, UseJson));
+        }
+        catch (Exception ex) { Log.Write($"Could not save '{name}': " + ex.Message); }
+    }
+
+    // armor class / durability and key uses of the price list, saved in the layout ParseGear reads
+    public static void SaveGear(AppSettings s, Dictionary<string, Armor> armor, Dictionary<string, int> keyUses)
+    {
+        if (armor.Count + keyUses.Count == 0) return;
+        try
+        {
+            var items = new List<object>();
+            foreach (var (id, a) in armor) items.Add(new { id, properties = new { @class = a.Class, durability = a.Durability } });
+            foreach (var (id, n) in keyUses) items.Add(new { id, properties = new { uses = n } });
+            Directory.CreateDirectory(SettingsStore.Dir);
+            File.WriteAllText(CacheFile("item-gear", s), JsonSerializer.Serialize(new { data = new { items } }));
+        }
+        catch (Exception ex) { Log.Write("Could not save the armor and key facts: " + ex.Message); }
     }
 
     // ---- json.tarkov.dev (static files, the same source as the prices) ----
-    // The GraphQL API answered "GraphQL server unavailable" for hours; the static files kept working.
 
     static string KeyMapsFile(AppSettings s) => CacheFile("key-maps", s);
 
     static async Task LoadFromJsonAsync(AppSettings s)
     {
-        string baseUrl = $"https://json.tarkov.dev/{s.GameMode}/";
+        string baseUrl = $"{s.GameMode}/";   // path of the data files (json.tarkov.dev or the backup copy)
 
         // saved key maps of the last start, right away
         try
@@ -230,7 +214,7 @@ static class ItemInfo
         }
         catch (Exception ex) { Log.Write("Key maps (json.tarkov.dev): " + ex.Message, true); }
 
-        // barters and crafts, only when the API did not deliver them
+        // barters and crafts
         try
         {
             using var doc = await GetJsonAsync(baseUrl + "barters");
@@ -238,7 +222,7 @@ static class ItemInfo
             foreach (var b in DataList(doc.RootElement, "barters"))
                 AddUse(uses, "Barter", (TarkovApi.TraderName(Ref(Prop(b, "trader"))) + " " + Int(b, "minTraderLevel")).Trim(),
                        Prop(b, "offeredItem"), b);
-            if (uses.Count > 0 && _barters.Count == 0) { _barters = uses; Loaded?.Invoke(); }
+            if (uses.Count > 0) { _barters = uses; Loaded?.Invoke(); SaveUses("barters-v2", s, uses); }
         }
         catch (Exception ex) { Log.Write("Barters (json.tarkov.dev): " + ex.Message); }
 
@@ -253,7 +237,7 @@ static class ItemInfo
                 string name = stations.TryGetValue(st, out var n) ? n : L.T("Hideout");
                 AddUse(uses, "Craft", (name + " " + Int(c, "level")).Trim(), Prop(c, "productItem"), c);
             }
-            if (uses.Count > 0 && _crafts.Count == 0) { _crafts = uses; Loaded?.Invoke(); }
+            if (uses.Count > 0) { _crafts = uses; Loaded?.Invoke(); SaveUses("crafts-v2", s, uses); }
         }
         catch (Exception ex) { Log.Write("Crafts (json.tarkov.dev): " + ex.Message); }
     }
@@ -324,13 +308,8 @@ static class ItemInfo
         e.ValueKind == JsonValueKind.String ? e.GetString() ?? "" :
         e.ValueKind == JsonValueKind.Object ? Str(e, "id") : "";
 
-    static async Task<JsonDocument> GetJsonAsync(string url)
-    {
-        using var resp = await TarkovApi.Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
-        resp.EnsureSuccessStatusCode();
-        using var stream = await resp.Content.ReadAsStreamAsync();
-        return await JsonDocument.ParseAsync(stream);
-    }
+    // a data file ("regular/barters"): json.tarkov.dev, else the backup copy
+    static Task<JsonDocument> GetJsonAsync(string path) => TarkovApi.GetDataJsonAsync(path);
 
     static async Task<Dictionary<string, string>> TranslationsAsync(string url)
     {

@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 namespace TarkovPriceOverlay;
 
 // ------------------------------------------------------------
@@ -36,7 +36,7 @@ static partial class L
             ["Details are saved in:"] = "Подробности в файле:",
             ["Already running"] = "Уже запущен",
             ["What does Tarkov Appraiser send over the internet?"] = "Что Tarkov Appraiser отправляет в интернет?",
-            ["Prices and item data come from tarkov.dev, the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Цены и данные предметов берутся с tarkov.dev, проверка обновлений – с GitHub. Чтобы считать, сколько людей пользуется программой, каждые 10 минут отправляется случайный ID (создан один раз на вашем ПК) и версия программы – без имени, без игровых данных, IP-адрес не сохраняется. Больше ничего.",
+            ["Prices and item data come from tarkov.dev (if it does not answer: from a copy on the Tarkov Appraiser server), the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Цены и данные предметов берутся с tarkov.dev (если он не отвечает – из копии на сервере Tarkov Appraiser), проверка обновлений – с GitHub. Чтобы считать, сколько людей пользуется программой, каждые 10 минут отправляется случайный ID (создан один раз на вашем ПК) и версия программы – без имени, без игровых данных, IP-адрес не сохраняется. Больше ничего.",
             ["Something went wrong"] = "Что-то пошло не так",
             ["Tarkov Appraiser has to close because of an unexpected error."] = "Tarkov Appraiser должен закрыться из-за непредвиденной ошибки.",
             ["An unexpected error happened. Tarkov Appraiser keeps running."] = "Произошла непредвиденная ошибка. Tarkov Appraiser продолжает работать.",
@@ -432,7 +432,7 @@ static partial class L
             ["Details are saved in:"] = "Detalles en:",
             ["Already running"] = "Ya se está ejecutando",
             ["What does Tarkov Appraiser send over the internet?"] = "¿Qué envía Tarkov Appraiser a internet?",
-            ["Prices and item data come from tarkov.dev, the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Los precios y datos de objetos vienen de tarkov.dev, la búsqueda de actualizaciones de GitHub. Para contar cuántas personas lo usan, cada 10 minutos envía un ID aleatorio (creado una vez en tu PC) y la versión del programa – sin nombre, sin datos del juego, sin guardar la dirección IP. Nada más.",
+            ["Prices and item data come from tarkov.dev (if it does not answer: from a copy on the Tarkov Appraiser server), the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Los precios y datos de objetos vienen de tarkov.dev (si no responde: de una copia en el servidor de Tarkov Appraiser), la búsqueda de actualizaciones de GitHub. Para contar cuántas personas lo usan, cada 10 minutos envía un ID aleatorio (creado una vez en tu PC) y la versión del programa – sin nombre, sin datos del juego, sin guardar la dirección IP. Nada más.",
             ["Something went wrong"] = "Algo salió mal",
             ["Tarkov Appraiser has to close because of an unexpected error."] = "Tarkov Appraiser tiene que cerrarse por un error inesperado.",
             ["An unexpected error happened. Tarkov Appraiser keeps running."] = "Ocurrió un error inesperado. Tarkov Appraiser sigue funcionando.",
@@ -828,7 +828,7 @@ static partial class L
             ["Details are saved in:"] = "Detalhes em:",
             ["Already running"] = "Já está em execução",
             ["What does Tarkov Appraiser send over the internet?"] = "O que o Tarkov Appraiser envia pela internet?",
-            ["Prices and item data come from tarkov.dev, the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Os preços e dados dos itens vêm do tarkov.dev, a verificação de atualizações do GitHub. Para contar quantas pessoas usam o programa, a cada 10 minutos ele envia um ID aleatório (criado uma vez no seu PC) e a versão do programa – sem nome, sem dados do jogo, sem guardar o endereço IP. Nada mais.",
+            ["Prices and item data come from tarkov.dev (if it does not answer: from a copy on the Tarkov Appraiser server), the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Os preços e dados dos itens vêm do tarkov.dev (se ele não responder: de uma cópia no servidor do Tarkov Appraiser), a verificação de atualizações do GitHub. Para contar quantas pessoas usam o programa, a cada 10 minutos ele envia um ID aleatório (criado uma vez no seu PC) e a versão do programa – sem nome, sem dados do jogo, sem guardar o endereço IP. Nada mais.",
             ["Something went wrong"] = "Algo deu errado",
             ["Tarkov Appraiser has to close because of an unexpected error."] = "O Tarkov Appraiser precisa fechar por causa de um erro inesperado.",
             ["An unexpected error happened. Tarkov Appraiser keeps running."] = "Ocorreu um erro inesperado. O Tarkov Appraiser continua rodando.",
@@ -1224,7 +1224,7 @@ static partial class L
             ["Details are saved in:"] = "Szczegóły w:",
             ["Already running"] = "Już działa",
             ["What does Tarkov Appraiser send over the internet?"] = "Co Tarkov Appraiser wysyła do internetu?",
-            ["Prices and item data come from tarkov.dev, the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Ceny i dane przedmiotów pochodzą z tarkov.dev, sprawdzanie aktualizacji z GitHuba. Aby policzyć, ile osób korzysta z programu, co 10 minut wysyłany jest losowy identyfikator (utworzony raz na twoim PC) i wersja programu – bez nazwy, bez danych z gry, adres IP nie jest zapisywany. Nic więcej.",
+            ["Prices and item data come from tarkov.dev (if it does not answer: from a copy on the Tarkov Appraiser server), the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Ceny i dane przedmiotów pochodzą z tarkov.dev (gdy nie odpowiada: z kopii na serwerze Tarkov Appraiser), sprawdzanie aktualizacji z GitHuba. Aby policzyć, ile osób korzysta z programu, co 10 minut wysyłany jest losowy identyfikator (utworzony raz na twoim PC) i wersja programu – bez nazwy, bez danych z gry, adres IP nie jest zapisywany. Nic więcej.",
             ["Something went wrong"] = "Coś poszło nie tak",
             ["Tarkov Appraiser has to close because of an unexpected error."] = "Tarkov Appraiser musi się zamknąć z powodu nieoczekiwanego błędu.",
             ["An unexpected error happened. Tarkov Appraiser keeps running."] = "Wystąpił nieoczekiwany błąd. Tarkov Appraiser działa dalej.",
@@ -1620,7 +1620,7 @@ static partial class L
             ["Details are saved in:"] = "Détails dans :",
             ["Already running"] = "Déjà lancé",
             ["What does Tarkov Appraiser send over the internet?"] = "Qu'est-ce que Tarkov Appraiser envoie sur internet ?",
-            ["Prices and item data come from tarkov.dev, the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Les prix et données des objets viennent de tarkov.dev, la recherche de mises à jour de GitHub. Pour compter le nombre d'utilisateurs, un identifiant aléatoire (créé une fois sur ton PC) et la version du programme sont envoyés toutes les 10 minutes – sans nom, sans données du jeu, sans enregistrer l'adresse IP. Rien d'autre.",
+            ["Prices and item data come from tarkov.dev (if it does not answer: from a copy on the Tarkov Appraiser server), the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "Les prix et données des objets viennent de tarkov.dev (s'il ne répond pas : d'une copie sur le serveur de Tarkov Appraiser), la recherche de mises à jour de GitHub. Pour compter le nombre d'utilisateurs, un identifiant aléatoire (créé une fois sur ton PC) et la version du programme sont envoyés toutes les 10 minutes – sans nom, sans données du jeu, sans enregistrer l'adresse IP. Rien d'autre.",
             ["Something went wrong"] = "Un problème est survenu",
             ["Tarkov Appraiser has to close because of an unexpected error."] = "Tarkov Appraiser doit se fermer à cause d'une erreur inattendue.",
             ["An unexpected error happened. Tarkov Appraiser keeps running."] = "Une erreur inattendue s'est produite. Tarkov Appraiser continue de fonctionner.",
@@ -2016,7 +2016,7 @@ static partial class L
             ["Details are saved in:"] = "详情见：",
             ["Already running"] = "已在运行",
             ["What does Tarkov Appraiser send over the internet?"] = "Tarkov Appraiser 会向网络发送什么？",
-            ["Prices and item data come from tarkov.dev, the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "价格和物品数据来自 tarkov.dev，更新检查来自 GitHub。为了统计使用人数，程序每 10 分钟发送一个随机 ID（在你的电脑上只生成一次）和程序版本——不含名字、不含游戏数据，也不保存 IP 地址。仅此而已。",
+            ["Prices and item data come from tarkov.dev (if it does not answer: from a copy on the Tarkov Appraiser server), the update check from GitHub. To count how many people use it, it sends a random ID (created once on your PC) and the program version every 10 minutes - no name, no game data, no IP address is stored. Nothing else."] = "价格和物品数据来自 tarkov.dev（若无响应：来自 Tarkov Appraiser 服务器上的副本），更新检查来自 GitHub。为了统计使用人数，程序每 10 分钟发送一个随机 ID（在你的电脑上只生成一次）和程序版本——不含名字、不含游戏数据，也不保存 IP 地址。仅此而已。",
             ["Something went wrong"] = "出错了",
             ["Tarkov Appraiser has to close because of an unexpected error."] = "由于意外错误，Tarkov Appraiser 需要关闭。",
             ["An unexpected error happened. Tarkov Appraiser keeps running."] = "发生意外错误。Tarkov Appraiser 仍在运行。",

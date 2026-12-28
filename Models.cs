@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Diagnostics;
@@ -22,7 +22,8 @@ record TraderPrice(string Vendor, long Price);
 record Item(
     string Name, string Short, string NormName, string NormShort,
     int Slots, long Avg24h, long LastLow, List<TraderPrice> Traders, string Id = "",
-    long BasePrice = 0, string? ImageUrl = null, bool NoFlea = false, int StackMax = 1, double Change48h = 0);
+    long BasePrice = 0, string? ImageUrl = null, bool NoFlea = false, int StackMax = 1, double Change48h = 0,
+    string? Link = null, string? WikiLink = null);   // tarkov.dev and wiki page (from the price list)
 
 // Status of the price list (shown in the settings window and in the tray menu)
 static class PriceState

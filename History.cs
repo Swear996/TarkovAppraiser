@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.6
+﻿// Tarkov Appraiser 2.7
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -213,38 +213,16 @@ static class Stats
 }
 
 // ------------------------------------------------------------
-//  Links of an item: tarkov.dev page and wiki page (asked from api.tarkov.dev once per item,
-//  with a search as fallback when the server does not answer)
+//  Links of an item: tarkov.dev page and wiki page (both come with the price list;
+//  a search when one is missing, e.g. in a price list saved by an older version)
 // ------------------------------------------------------------
 static class ItemLinks
 {
-    static readonly Dictionary<string, (string? Dev, string? Wiki)> Cache = new();
-
-    public static async Task<(string Dev, string Wiki)> GetAsync(Item i)
+    public static Task<(string Dev, string Wiki)> GetAsync(Item i)
     {
-        if (!Cache.TryGetValue(i.Id, out var c))
-        {
-            try
-            {
-                string query = "{ item(id: \"" + i.Id + "\") { link wikiLink } }";
-                using var content = new StringContent(JsonSerializer.Serialize(new { query }), Encoding.UTF8, "application/json");
-                using var resp = await TarkovApi.Http.PostAsync("https://api.tarkov.dev/graphql", content);
-                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-                if (doc.RootElement.TryGetProperty("data", out var d) && d.TryGetProperty("item", out var it) && it.ValueKind == JsonValueKind.Object)
-                {
-                    string? Str(string n) => it.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-                    c = (Str("link"), Str("wikiLink"));
-                    Cache[i.Id] = c;
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Write("Item links: " + ex.Message);
-            }
-        }
         string name = Uri.EscapeDataString(i.Name);
-        return (c.Dev ?? "https://tarkov.dev/?search=" + name,
-                c.Wiki ?? "https://escapefromtarkov.fandom.com/wiki/Special:Search?query=" + name);
+        return Task.FromResult((i.Link ?? "https://tarkov.dev/?search=" + name,
+                                i.WikiLink ?? "https://escapefromtarkov.fandom.com/wiki/Special:Search?query=" + name));
     }
 
     public static void Open(string url)
