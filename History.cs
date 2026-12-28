@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.5
+﻿// Tarkov Appraiser 2.6
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -442,7 +442,7 @@ sealed class HistoryList : Control
             int x = tile.Right + S(12);
             int textW = right - x - Math.Max(vs.Width, ws.Width) - S(12);
             string sub = PriceState.Ago(scan.Time) + (scan.Count is int n && item.StackMax > 1 ? $"  ·  {L.T("Stack")} {n}" : "")
-                         + (item.Slots > 1 ? $"  ·  {item.Slots} {L.T("slots")}" : "");
+                         + (item.Slots > 1 ? "  ·  " + string.Format(L.T("{0} slots"), item.Slots) : "");
             TextRenderer.DrawText(g, item.Name, _name, new Rectangle(x, y + S(9), textW, S(20)), TextColor, back, F | TextFormatFlags.EndEllipsis);
             TextRenderer.DrawText(g, sub, _small, new Rectangle(x, y + S(31), textW, S(18)), Muted, back, F | TextFormatFlags.EndEllipsis);
         }

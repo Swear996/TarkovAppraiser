@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.5
+﻿// Tarkov Appraiser 2.6
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 

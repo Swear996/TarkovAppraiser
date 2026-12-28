@@ -173,4 +173,4 @@ Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
   game, and the item recognition against recorded tooltips (start the app once first, so the price list is saved)
 - New version: see [RELEASING.md](RELEASING.md)
 
-<!-- Tarkov Appraiser 2.5 -->
+<!-- Tarkov Appraiser 2.6 -->

@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.5
+// Tarkov Appraiser 2.6
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 

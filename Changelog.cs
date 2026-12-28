@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.5
+﻿// Tarkov Appraiser 2.6
 namespace TarkovPriceOverlay;
 
 public sealed record ChangelogEntry(string Version, string Date, string[] Items);
@@ -6,15 +6,22 @@ public sealed record ChangelogEntry(string Version, string Date, string[] Items)
 // ------------------------------------------------------------
 //  Changelog shown in Settings > About and used as the GitHub release notes.
 //  For EVERY update: add a NEW entry at the TOP, update Current and <Version> in the .csproj.
+//  Translations of the lines go into Lang.Changelog.cs (key = the English line).
 //  Versions count up with one digit after the point: 1.0, 1.1 ... 1.9, then 2.0.
 //  Keep it short and written for players: what is new or better, not how it works inside.
 // ------------------------------------------------------------
 public static class Changelog
 {
-    public const string Current = "2.5";
+    public const string Current = "2.6";
 
     public static readonly ChangelogEntry[] Entries =
     {
+        new("2.6", "2026-12-28", new[]
+        {
+            "New languages: the program is now also in Russian, Spanish, Portuguese (Brazil), Polish, French and Chinese - click the flag at the top right.",
+            "Better German: clearer and more consistent wording everywhere.",
+            "Language menu: the flag at the top right opens a list of all languages - also in the welcome window and on the website."
+        }),
         new("2.5", "2026-12-26", new[]
         {
             "Automatic game mode: PvP, PvE or Season is picked by itself - read from the game's own log file. On by default.",

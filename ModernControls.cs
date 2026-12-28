@@ -1,4 +1,4 @@
-﻿// Tarkov Appraiser 2.5
+﻿// Tarkov Appraiser 2.6
 using System.Drawing.Drawing2D;
 
 namespace TarkovPriceOverlay;
@@ -352,10 +352,16 @@ public sealed class ModernCombo : ComboBox
         Cursor = Cursors.Hand;
     }
 
-    protected override void OnPaint(PaintEventArgs e)
+    public string? ExtraText { get; set; }      // optional last menu entry (e.g. "Add more languages …")
+    public Action? ExtraAction { get; set; }
+
+    protected override void OnPaint(PaintEventArgs e) => PaintFace(e.Graphics);
+
+    // the closed box: text + arrow. Windows also draws the box itself (with a highlight when focused) through
+    // OnDrawItem - that part is painted the same way, so no second, shifted text appears.
+    void PaintFace(Graphics g)
     {
-        var g = e.Graphics;
-        g.Clear(BackColor);
+        using (var back = new SolidBrush(BackColor)) g.FillRectangle(back, ClientRectangle);
         TextRenderer.DrawText(g, SelectedItem?.ToString() ?? "", Font,
             new Rectangle(0, 0, Width - 22, Height), ForeColor, BackColor,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix |
@@ -369,6 +375,7 @@ public sealed class ModernCombo : ComboBox
 
     protected override void OnDrawItem(DrawItemEventArgs e)
     {
+        if ((e.State & DrawItemState.ComboBoxEdit) != 0) { PaintFace(e.Graphics); return; }
         if (e.Index < 0 || e.Index >= Items.Count) return;
         bool selected = (e.State & DrawItemState.Selected) != 0;
         var back = selected ? Themes.Blend(BackColor, Accent, 0.35) : BackColor;
@@ -398,6 +405,14 @@ public sealed class ModernCombo : ComboBox
             var mi = new ToolStripMenuItem(Items[i]?.ToString() ?? "") { Checked = i == SelectedIndex };
             mi.Click += (_, _) => { SelectedIndex = index; Focus(); };
             menu.Items.Add(mi);
+        }
+        if (ExtraText != null && ExtraAction != null)
+        {
+            menu.Items.Add(new ToolStripSeparator());
+            var extra = new ToolStripMenuItem(ExtraText);
+            var action = ExtraAction;
+            extra.Click += (_, _) => action();
+            menu.Items.Add(extra);
         }
         Themes.StyleMenu(menu, BackColor, ForeColor, Accent);
         menu.MinimumSize = new Size(Width, 0);
@@ -831,7 +846,7 @@ public sealed class Collapsible : Control
         }
 
         using (var bold = new Font(Font.FontFamily, Font.Size + 0.5f, FontStyle.Bold))
-            TextRenderer.DrawText(g, Title ?? "Version " + _entry.Version, bold,
+            TextRenderer.DrawText(g, Title ?? L.T("Version") + " " + _entry.Version, bold,
                 new Rectangle(44, 0, Width - 44 - (_entry.Date.Length > 0 ? 120 : 14), HeaderH), TextColor, cardBack,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
 
@@ -860,14 +875,15 @@ public sealed class Collapsible : Control
 /// <summary>Program language switch with flags: [🇺🇸 EN | 🇩🇪 DE] (like on the website).</summary>
 public sealed class LangSwitch : Control
 {
-    static readonly (string Code, string Label)[] Langs = { ("en", "EN"), ("de", "DE") };
-    int _hover = -1;
+    bool _hover;
+    ContextMenuStrip? _menu;
+    DateTime _menuClosedAt;
 
     public string Selected { get; set; } = "en";
     public Color Accent { get; set; } = Color.FromArgb(91, 140, 255);
     public Color Border { get; set; } = Color.Gray;
     public Color Muted { get; set; } = Color.Gray;
-    public bool FlagsOnly { get; set; }   // only the flags, no "EN" / "DE"
+    public bool FlagsOnly { get; set; } = true;   // only the flag (the menu shows the names)
     public event Action<string>? LanguageChosen;
 
     public LangSwitch()
@@ -875,29 +891,54 @@ public sealed class LangSwitch : Control
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         Cursor = Cursors.Hand;
-        Size = new Size(140, 30);
+        Size = new Size(58, 30);
     }
 
-    int SegmentAt(Point p) => p.X < Width / 2 ? 0 : 1;
+    protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
 
-    protected override void OnMouseMove(MouseEventArgs e)
+    protected override void OnMouseDown(MouseEventArgs e)
     {
-        int s = SegmentAt(e.Location);
-        if (s != _hover) { _hover = s; Invalidate(); }
-        base.OnMouseMove(e);
+        base.OnMouseDown(e);
+        if (e.Button == MouseButtons.Left) ShowMenu();
     }
 
-    protected override void OnMouseLeave(EventArgs e) { _hover = -1; Invalidate(); base.OnMouseLeave(e); }
-
-    protected override void OnMouseClick(MouseEventArgs e)
+    // themed menu with all program languages: flag + name in that language
+    void ShowMenu()
     {
-        base.OnMouseClick(e);
-        if (e.Button != MouseButtons.Left) return;
-        string code = Langs[SegmentAt(e.Location)].Code;
-        if (code == Selected) return;
-        Selected = code;
-        Invalidate();
-        LanguageChosen?.Invoke(code);
+        if (_menu != null || (DateTime.UtcNow - _menuClosedAt).TotalMilliseconds < 250) return;   // a click that just closed it
+        var back = UiPaint.ParentBack(this);
+        var menu = new ContextMenuStrip { ShowImageMargin = true, ShowCheckMargin = false, ImageScalingSize = new Size(24, 16) };
+        var images = new List<Bitmap>();
+        foreach (var (code, name) in L.Languages)
+        {
+            var bmp = FlagBitmap(code, 24, 16);
+            images.Add(bmp);
+            var mi = new ToolStripMenuItem(name, bmp);
+            if (code == Selected) { mi.Font = UiFont.Semi(9.5f); mi.ShortcutKeyDisplayString = "\u2713"; }
+            string c = code;
+            mi.Click += (_, _) =>
+            {
+                if (c == Selected) return;
+                Selected = c;
+                Invalidate();
+                LanguageChosen?.Invoke(c);
+            };
+            menu.Items.Add(mi);
+        }
+        Themes.StyleMenu(menu, back, ForeColor, Accent);
+        menu.MinimumSize = new Size(190, 0);
+        menu.Opened += (_, _) => Themes.RoundCorners(menu.Handle, Themes.Blend(back, ForeColor, 0.16));
+        menu.Closed += (_, _) =>
+        {
+            _menuClosedAt = DateTime.UtcNow;
+            _menu = null;
+            BeginInvoke(new Action(() => { menu.Dispose(); foreach (var b in images) b.Dispose(); }));
+            Invalidate();
+        };
+        _menu = menu;
+        var size = menu.GetPreferredSize(Size.Empty);
+        menu.Show(this, new Point(Width - Math.Max(size.Width, 190), Height + 3));   // right edge under the button
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -907,44 +948,123 @@ public sealed class LangSwitch : Control
         var back = UiPaint.ParentBack(this);
         g.Clear(back);
 
+        bool open = _menu != null;
         var outer = new RectangleF(0.5f, 0.5f, Width - 1.01f, Height - 1.01f);
+        Color fill = open ? Themes.Blend(back, Accent, 0.22) : _hover ? Themes.Blend(back, ForeColor, 0.07) : back;
         using (var path = Themes.RoundRect(outer, Height / 2f))
-        using (var pen = new Pen(Border))
-            g.DrawPath(pen, path);
-
-        float segW = Width / 2f;
-        for (int i = 0; i < Langs.Length; i++)
         {
-            bool sel = Langs[i].Code == Selected;
-            var seg = new RectangleF(i * segW + 3, 3, segW - 6, Height - 6);
-            Color fill = sel ? Themes.Blend(back, Accent, 0.28) : i == _hover ? Themes.Blend(back, ForeColor, 0.07) : back;
-            if (fill != back)
-            {
-                using var path = Themes.RoundRect(seg, seg.Height / 2f);
-                using var br = new SolidBrush(fill);
-                g.FillPath(br, path);
-            }
-
-            var font = sel ? UiFont.Semi(9f) : UiFont.Text(9f);
-            var textSize = FlagsOnly ? Size.Empty : TextRenderer.MeasureText(Langs[i].Label, font, Size.Empty, TextFormatFlags.NoPadding);
-            float flagW = FlagsOnly ? 22 : 20, flagH = FlagsOnly ? 15 : 13, gap = FlagsOnly ? 0 : 6;
-            float contentW = flagW + gap + textSize.Width;
-            float x = seg.X + (seg.Width - contentW) / 2f;
-            var flag = new RectangleF(x, (Height - flagH) / 2f, flagW, flagH);
-            if (Langs[i].Code == "en") DrawUs(g, flag); else DrawDe(g, flag);
-            using (var pen = new Pen(Color.FromArgb(60, 0, 0, 0)))
-                g.DrawRectangle(pen, flag.X, flag.Y, flag.Width, flag.Height);
-
-            // unselected flag a little faded when only the flags are shown
-            if (FlagsOnly && !sel)
-                using (var veil = new SolidBrush(Color.FromArgb(i == _hover ? 40 : 90, fill)))
-                    g.FillRectangle(veil, flag.X, flag.Y, flag.Width + 1, flag.Height + 1);
-            if (FlagsOnly) continue;
-
-            var textRect = new Rectangle((int)(x + flagW + gap), 0, textSize.Width + 2, Height);
-            TextRenderer.DrawText(g, Langs[i].Label, font, textRect, sel ? ForeColor : Muted, fill,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            if (fill != back) { using var br = new SolidBrush(fill); g.FillPath(br, path); }
+            using var pen = new Pen(open ? Accent : Border);
+            g.DrawPath(pen, path);
         }
+
+        float flagW = 22, flagH = 15, chev = 8, gap = 6;
+        float x = (Width - (flagW + gap + chev)) / 2f;
+        var flag = new RectangleF(x, (Height - flagH) / 2f, flagW, flagH);
+        DrawFlag(g, Selected, flag);
+        using (var pen = new Pen(Color.FromArgb(60, 0, 0, 0)))
+            g.DrawRectangle(pen, flag.X, flag.Y, flag.Width, flag.Height);
+
+        // small chevron: there is more to pick
+        float cx = flag.Right + gap, cy = Height / 2f;
+        using (var pen = new Pen(_hover || open ? ForeColor : Muted, 1.5f))
+        {
+            pen.StartCap = pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+            if (open) g.DrawLines(pen, new[] { new PointF(cx, cy + 2), new PointF(cx + chev / 2, cy - 2), new PointF(cx + chev, cy + 2) });
+            else g.DrawLines(pen, new[] { new PointF(cx, cy - 2), new PointF(cx + chev / 2, cy + 2), new PointF(cx + chev, cy - 2) });
+        }
+    }
+
+    static Bitmap FlagBitmap(string code, int w, int h)
+    {
+        var bmp = new Bitmap(w, h);
+        using var g = Graphics.FromImage(bmp);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        var r = new RectangleF(0, 0, w - 1, h - 1);
+        DrawFlag(g, code, r);
+        using var pen = new Pen(Color.FromArgb(60, 0, 0, 0));
+        g.DrawRectangle(pen, 0, 0, w - 1, h - 1);
+        return bmp;
+    }
+
+    public static void DrawFlag(Graphics g, string code, RectangleF r)
+    {
+        switch (code)
+        {
+            case "de": Stripes(g, r, false, Color.FromArgb(20, 20, 20), Color.FromArgb(221, 0, 0), Color.FromArgb(255, 206, 0)); break;
+            case "ru": Stripes(g, r, false, Color.White, Color.FromArgb(0, 57, 166), Color.FromArgb(213, 43, 30)); break;
+            case "fr": Stripes(g, r, true, Color.FromArgb(0, 35, 149), Color.White, Color.FromArgb(237, 41, 57)); break;
+            case "pl": Stripes(g, r, false, Color.White, Color.FromArgb(220, 20, 60)); break;
+            case "es": DrawEs(g, r); break;
+            case "pt": DrawBr(g, r); break;
+            case "zh": DrawCn(g, r); break;
+            default: DrawUs(g, r); break;
+        }
+    }
+
+    // equal stripes, top to bottom (or left to right)
+    static void Stripes(Graphics g, RectangleF r, bool vertical, params Color[] colors)
+    {
+        var old = g.SmoothingMode;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
+        int n = colors.Length;
+        for (int i = 0; i < n; i++)
+        {
+            using var b = new SolidBrush(colors[i]);
+            if (vertical) g.FillRectangle(b, r.X + i * r.Width / n, r.Y, r.Width / n + (i < n - 1 ? 0.5f : 0), r.Height);
+            else g.FillRectangle(b, r.X, r.Y + i * r.Height / n, r.Width, r.Height / n + (i < n - 1 ? 0.5f : 0));
+        }
+        g.SmoothingMode = old;
+    }
+
+    // Spain: red, gold (double height), red
+    static void DrawEs(Graphics g, RectangleF r)
+    {
+        var old = g.SmoothingMode;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
+        using (var red = new SolidBrush(Color.FromArgb(198, 11, 30))) g.FillRectangle(red, r);
+        using (var gold = new SolidBrush(Color.FromArgb(255, 196, 0))) g.FillRectangle(gold, r.X, r.Y + r.Height / 4f, r.Width, r.Height / 2f);
+        g.SmoothingMode = old;
+    }
+
+    // Brazil: green, yellow diamond, blue globe
+    static void DrawBr(Graphics g, RectangleF r)
+    {
+        using (var green = new SolidBrush(Color.FromArgb(0, 156, 59))) g.FillRectangle(green, r);
+        float mx = r.Width * 0.09f, my = r.Height * 0.13f;
+        using (var yellow = new SolidBrush(Color.FromArgb(255, 223, 0)))
+            g.FillPolygon(yellow, new[]
+            {
+                new PointF(r.X + r.Width / 2, r.Y + my), new PointF(r.Right - mx, r.Y + r.Height / 2),
+                new PointF(r.X + r.Width / 2, r.Bottom - my), new PointF(r.X + mx, r.Y + r.Height / 2),
+            });
+        float d = r.Height * 0.46f;
+        using var blue = new SolidBrush(Color.FromArgb(0, 39, 118));
+        g.FillEllipse(blue, r.X + (r.Width - d) / 2, r.Y + (r.Height - d) / 2, d, d);
+    }
+
+    // China: red with one large and four small gold stars
+    static void DrawCn(Graphics g, RectangleF r)
+    {
+        using (var red = new SolidBrush(Color.FromArgb(222, 41, 16))) g.FillRectangle(red, r);
+        using var gold = new SolidBrush(Color.FromArgb(255, 222, 0));
+        // the flag is 30 x 20 units
+        void S(float cx, float cy, float rad) => Star(g, gold, r.X + cx * r.Width / 30f, r.Y + cy * r.Height / 20f, rad * r.Height / 20f);
+        S(5, 5, 3.2f);
+        S(10, 2, 1.1f); S(12, 4, 1.1f); S(12, 7, 1.1f); S(10, 9, 1.1f);
+    }
+
+    static void Star(Graphics g, Brush b, float cx, float cy, float rad)
+    {
+        if (rad <= 0) return;
+        var pts = new PointF[10];
+        for (int i = 0; i < 10; i++)
+        {
+            double a = -Math.PI / 2 + i * Math.PI / 5;
+            float rr = i % 2 == 0 ? rad : rad * 0.4f;
+            pts[i] = new PointF(cx + (float)(Math.Cos(a) * rr), cy + (float)(Math.Sin(a) * rr));
+        }
+        g.FillPolygon(b, pts);
     }
 
     // USA: 13 stripes, blue field with stars (as dots at this size)
@@ -967,17 +1087,5 @@ public sealed class LangSwitch : Control
             for (int col = 0; col < 3; col++)
                 g.FillEllipse(star, canton.X + 1.2f + col * (canton.Width - 2.4f) / 2.6f,
                                     canton.Y + 1f + row * (canton.Height - 2f) / 2.8f, 1.2f, 1.2f);
-    }
-
-    // Germany: black, red, gold
-    static void DrawDe(Graphics g, RectangleF r)
-    {
-        var old = g.SmoothingMode;
-        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
-        float h = r.Height / 3f;
-        using (var b = new SolidBrush(Color.FromArgb(20, 20, 20))) g.FillRectangle(b, r.X, r.Y, r.Width, h);
-        using (var b = new SolidBrush(Color.FromArgb(221, 0, 0))) g.FillRectangle(b, r.X, r.Y + h, r.Width, h);
-        using (var b = new SolidBrush(Color.FromArgb(255, 206, 0))) g.FillRectangle(b, r.X, r.Y + 2 * h, r.Width, r.Height - 2 * h);
-        g.SmoothingMode = old;
     }
 }

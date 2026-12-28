@@ -1,4 +1,4 @@
-// Tarkov Appraiser 2.5
+// Tarkov Appraiser 2.6
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -40,10 +40,8 @@ public class AppSettings
     public int HistoryWinOpacity { get; set; } = 85;     // own opacity, independent of the price box
     public bool HistoryWinOnlyInGame { get; set; } = true; // hidden while another program is in front
 
-    // ---- Language of the program (en | de) ----
-    public string UiLanguage { get; set; } = DefaultUiLanguage();
-    static string DefaultUiLanguage() =>
-        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de" ? "de" : "en";
+    // ---- Language of the program (see L.Languages) ----
+    public string UiLanguage { get; set; } = L.FromSystem();
 
     // ---- Language & data ----
     public string OcrLanguage { get; set; } = "en-US";
@@ -262,7 +260,7 @@ public static class SettingsStore
         s.HistoryWinOpacity = Math.Clamp(s.HistoryWinOpacity, 20, 100);
         s.OverlayOrder = OverlayPainter.OrderOf(s).ToArray();
         if (s.ImageSide is not ("Right" or "Top")) s.ImageSide = "Left";
-        if (s.UiLanguage != "de") s.UiLanguage = "en";
+        if (!L.IsSupported(s.UiLanguage)) s.UiLanguage = "en";
         s.OffsetX = Math.Clamp(s.OffsetX, -500, 500);
         s.OffsetY = Math.Clamp(s.OffsetY, -500, 500);
 

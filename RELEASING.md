@@ -25,4 +25,4 @@ GitHub Actions builds `TarkovAppraiser.exe` (small, needs .NET 10) and publishes
 - On GitHub: *Settings › Actions › General › Workflow permissions* → *Read and write permissions*
   (needed to publish the release).
 
-<!-- Tarkov Appraiser 2.5 -->
+<!-- Tarkov Appraiser 2.6 -->
